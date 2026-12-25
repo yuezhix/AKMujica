@@ -418,6 +418,44 @@ input[type="range"]::-webkit-slider-thumb {
 .sp-action-badge.kind-skill { color: #6ee7b7; background: rgba(52, 211, 153, 0.18); border: 1px solid rgba(52, 211, 153, 0.48); }
 .sp-action-badge.kind-deploy { color: #7dd3fc; background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.48); }
 .sp-action-badge.kind-retreat { color: #cbd5e1; background: rgba(148, 163, 184, 0.18); border: 1px solid rgba(148, 163, 184, 0.42); }
+.sp-cue-pill {
+  max-width: 146px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.44);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.align-btn {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, 0.48);
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.align-btn:hover { background: rgba(56, 189, 248, 0.28); border-color: rgba(92, 225, 255, 0.85); color: #fff; }
+.align-reset-pill {
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.align-reset-pill:hover { background: rgba(244, 63, 94, 0.25); border-color: rgba(244, 63, 94, 0.7); color: #ffe4e6; }
 .sp-action-badge.kind-cancel_skill { color: #fde68a; background: rgba(251, 191, 36, 0.18); border: 1px solid rgba(251, 191, 36, 0.50); }
 
 .sp-sub-row {

@@ -89,6 +89,9 @@ test('createHudWindow wires click-through, opacity, IPC forwarding, bounds persi
     const r = await handler(ev, { type: 'write-back-nodes', payload: [{ id: 'r4', frame: 2232, originalFrame: 2231 }] });
     assert.deepEqual(r.result, { handled: 'write-back-nodes' });
     assert.equal(events[0].payload[0].frame, 2232);
+    const rs = await handler(ev, { type: 'shift-offset', payload: { delta: 8, fromFrame: 420, totalShift: 8 } });
+    assert.deepEqual(rs.result, { handled: 'shift-offset' });
+    assert.equal(events[1].payload.delta, 8);
     assert.equal(parent.webContents.sent[0][0], CHANNELS.fromHud);
     assert.equal((await handler(ev, { type: 'evil' })).ok, false);
     assert.equal(await handler({ sender: {} }, { type: 'close' }), undefined, 'foreign senders ignored');

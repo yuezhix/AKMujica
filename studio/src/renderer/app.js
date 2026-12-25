@@ -1967,7 +1967,8 @@
         ? ` [${tile[0]},${tile[1]}]${dirArrow[String((op && op.direction) || 'RIGHT').toUpperCase()] || ''}`
         : '';
       const pauseStr = act && act.autoPause ? ' ★停帧' : '';
-      return `${mm}:${ss} (${f}帧/${sec}秒) [${dpAt(f)}费] ${opDisplayName(ev.unitId)} ${actStr}${posStr}${pauseStr}`;
+      const cueStr = (act && act.cue) ? `（参照：${act.cue}）` : '';
+      return `${mm}:${ss} (${f}帧/${sec}秒) [${dpAt(f)}费] ${opDisplayName(ev.unitId)} ${actStr}${posStr}${cueStr}${pauseStr}`;
     });
     const text = header.concat(lines).join('\n');
     try {
@@ -2285,6 +2286,8 @@
     $('ae-offset').value = (a.intent && a.intent.offsetFrames) || 0;
     $('ae-hits-n').value = (a.intent && a.intent.n) || 3;
     $('ae-cancel-after').value = (a.params && a.params.cancelAfterFrames != null) ? a.params.cancelAfterFrames : '';
+    const cueEl = $('ae-cue');
+    if (cueEl) cueEl.value = a.cue || '';
     updateActionDynamicFields(kind);
     $('action-editor-heading').textContent = `${opDisplayName(a.unitId)} · ${ACTION_ZH[a.action] || a.action}`;
   }
@@ -2312,6 +2315,12 @@
     $('ae-intent-kind').addEventListener('change', (e) => updateActionDynamicFields(e.target.value));
     $('btn-add-action').addEventListener('click', addNewActionNode);
     $('btn-add-action-drawer').addEventListener('click', addNewActionNode);
+    document.querySelectorAll('.ae-cue-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const cueEl = $('ae-cue');
+        if (cueEl) cueEl.value = chip.dataset.cue || '';
+      });
+    });
 
     $('action-editor-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2343,6 +2352,9 @@
       a.params = a.params || {};
       if ($('ae-cancel-after').value !== '') a.params.cancelAfterFrames = Math.max(0, Number($('ae-cancel-after').value));
       else delete a.params.cancelAfterFrames;
+      const cueVal = $('ae-cue') ? $('ae-cue').value.trim() : '';
+      if (cueVal) a.cue = cueVal;
+      else delete a.cue;
 
       await runSimulation();
       renderActionListMini();
@@ -4221,6 +4233,7 @@
       const edits = Array.isArray(evt.edits) ? evt.edits : (Array.isArray(evt.payload) ? evt.payload : []);
       let applied = 0;
       const actions = (S.playbook && S.playbook.actions) || [];
+      if (edits.length) pushUndoSnapshot('悬浮窗微调回写');
       for (const edit of edits) {
         const act = actions.find((a) => a.id === edit.id) || actions.find((a) => edit.label && edit.label.includes(opDisplayName(a.unitId)));
         if (act) {
@@ -4233,6 +4246,10 @@
         renderActionListMini();
         toast(`悬浮窗已回写 ${applied} 个微调节点`, 'ok');
       }
+    } else if (evtKind === 'shift-offset') {
+      const p = evt.payload || {};
+      if (p.reset) toast('悬浮窗已复位延迟校准（0帧）', 'ok');
+      else if (Number(p.delta)) toast(`悬浮窗已按实战延迟顺延后续停帧点（${Number(p.delta) > 0 ? '+' : ''}${Math.round(Number(p.delta))}帧）`, 'ok');
     } else if (evtKind === 'windup-commit' || evtKind === 'recorder-commit') {
       const rec = evt.record || evt.windupEntry || evt.payload;
       if (Array.isArray(evt.windupFrames) && evt.windupFrames.length) {

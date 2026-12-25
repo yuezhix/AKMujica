@@ -204,6 +204,7 @@ function isPlainObject(v) {
  */
 function normalizePrimitiveEffect(raw) {
   if (!isPlainObject(raw)) return null;
+  if (raw._normPrim === true) return raw;
   const code = normalizePrimitiveCode(raw.primitive || raw.primitiveZh || raw.type || raw.code);
   if (!code) return null;
   const spec = PRIMITIVE_SPECS[code];
@@ -211,6 +212,7 @@ function normalizePrimitiveEffect(raw) {
 
   // Hoist flat fields into params and mirror params onto flat object for zero-overhead sim access
   const out = Object.assign({}, raw, params, {
+    _normPrim: true,
     primitive: code,
     primitiveZh: spec.zh,
     on: raw.on || raw.onTrigger || raw.on_trigger || 'activate',

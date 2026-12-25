@@ -58,7 +58,8 @@ contextBridge.exposeInMainWorld('mujicaHud', {
     commit: () => emit('recorder-commit'),
     reset: () => emit('recorder-reset'),
   },
-  // live node edits → main window
+  // live node edits & runtime delay alignment → main window + MuMu auto-pause scheduler
   nudgeFrame: (nodeId, delta) => emit('nudge-frame', { nodeId: nodeId == null ? null : String(nodeId), delta: Number(delta) || 0 }),
+  shiftOffset: (payload) => emit('shift-offset', JSON.parse(JSON.stringify(payload || {}))),
   writeBackNodes: (edits) => emit('write-back-nodes', JSON.parse(JSON.stringify(edits || []))),
 });

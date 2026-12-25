@@ -46,7 +46,7 @@ const EVENT_TYPES = new Set([
   'set-opacity', 'set-click-through', 'set-mode', 'hover-interactive', 'close', 'ready',
   'set-auto-pause-armed', 'set-magnet-follow', 'select-instance', 'refresh-instances',
   'test-pause', 'recorder-mark-trigger', 'recorder-mark-effect', 'recorder-commit',
-  'recorder-reset', 'nudge-frame', 'write-back-nodes', 'request-state',
+  'recorder-reset', 'nudge-frame', 'shift-offset', 'write-back-nodes', 'request-state',
 ]);
 
 function clampOpacity(v) {

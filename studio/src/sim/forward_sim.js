@@ -270,27 +270,64 @@ function buildUnit(entry0, idx, runes, opts) {
   const trait = stats0.trait || {};
   const isLib = entry.liberator != null ? !!entry.liberator : (stats0.subProfessionId === 'librator' && trait.max_stack_cnt != null);
   const position = stats0.position || entry.position || 'MELEE';
-  const rawEffects = Array.isArray(skill.effects) ? skill.effects : [];
-  const effects = rawEffects.map((ef) => PC.normalizePrimitiveEffect(ef)).filter(Boolean);
-  const talentEffects = (Array.isArray(entry.talentEffects) ? entry.talentEffects : [])
-    .map((ef) => PC.normalizePrimitiveEffect(ef))
-    .filter(Boolean);
-  const allEffects = effects.concat(talentEffects);
-  // Honor AMMO_COUNT / REDEPLOY_MOD / STEALTH_REVEAL declaratively from normalized primitives
-  const ammoEf = effects.find((ef) => ef.primitive === 'AMMO_COUNT' && Number(ef.ammo) > 0);
-  if (ammoEf && !skill.ammo && !skill.ammoMax) skill.ammo = Math.trunc(Number(ammoEf.ammo));
+  const rawEffects = Array.isArray(skill.effects) ? skill.effects : null;
+  let effects = rawEffects || [];
+  if (rawEffects && rawEffects.length) {
+    let needsNorm = false;
+    for (let ei = 0; ei < rawEffects.length; ei++) {
+      const ef = rawEffects[ei];
+      if (!ef || (!ef._normPrim && !PC.PRIMITIVE_SPECS[ef.primitive])) { needsNorm = true; break; }
+    }
+    if (needsNorm) effects = rawEffects.map((ef) => PC.normalizePrimitiveEffect(ef)).filter(Boolean);
+  }
+  const rawTalent = Array.isArray(entry.talentEffects) ? entry.talentEffects : null;
+  let talentEffects = rawTalent || [];
+  if (rawTalent && rawTalent.length) {
+    let needsNormT = false;
+    for (let ti = 0; ti < rawTalent.length; ti++) {
+      const ef = rawTalent[ti];
+      if (!ef || (!ef._normPrim && !PC.PRIMITIVE_SPECS[ef.primitive])) { needsNormT = true; break; }
+    }
+    if (needsNormT) talentEffects = rawTalent.map((ef) => PC.normalizePrimitiveEffect(ef)).filter(Boolean);
+  }
+  // Honor AMMO_COUNT / REDEPLOY_MOD / STEALTH_REVEAL declaratively without per-run array allocations
   let respawnSec = num(stats.respawnTime, 70);
   let retreatRefundRatio = null;
   let fullRefundOnRetreat = entry.fullRefundOnRetreat != null ? !!entry.fullRefundOnRetreat : stats0.subProfessionId === 'charger';
-  for (const ef of allEffects) {
-    if (ef.primitive === 'REDEPLOY_MOD') {
-      if (Number(ef.respawnMul) > 0) respawnSec *= Number(ef.respawnMul);
-      if (Number.isFinite(Number(ef.respawnDeltaSec))) respawnSec = Math.max(1, respawnSec + Number(ef.respawnDeltaSec));
-      if (Number(ef.retreatRefundRatio) > 0) retreatRefundRatio = Number(ef.retreatRefundRatio);
-      if (ef.fullRefundOnRetreat) fullRefundOnRetreat = true;
+  let passiveRevealEf = null;
+  for (let ei = 0; ei < effects.length; ei++) {
+    const ef = effects[ei];
+    const p = ef.primitive;
+    if (p === 'AMMO_COUNT' && !skill.ammo && !skill.ammoMax) {
+      const am = Number(ef.ammo != null ? ef.ammo : (ef.params && ef.params.ammo));
+      if (am > 0) skill.ammo = Math.trunc(am);
+    } else if (p === 'REDEPLOY_MOD') {
+      const rm = Number(ef.respawnMul != null ? ef.respawnMul : (ef.params && ef.params.respawnMul));
+      const rd = Number(ef.respawnDeltaSec != null ? ef.respawnDeltaSec : (ef.params && ef.params.respawnDeltaSec));
+      const rr = Number(ef.retreatRefundRatio != null ? ef.retreatRefundRatio : (ef.params && ef.params.retreatRefundRatio));
+      if (rm > 0) respawnSec *= rm;
+      if (Number.isFinite(rd)) respawnSec = Math.max(1, respawnSec + rd);
+      if (rr > 0) retreatRefundRatio = rr;
+      if (ef.fullRefundOnRetreat || (ef.params && ef.params.fullRefundOnRetreat)) fullRefundOnRetreat = true;
+    } else if (p === 'STEALTH_REVEAL' && (ef.always || ef.on === 'passive')) {
+      passiveRevealEf = ef;
     }
   }
-  const passiveRevealEf = allEffects.find((ef) => ef.primitive === 'STEALTH_REVEAL' && (ef.always || ef.on === 'passive'));
+  for (let ti = 0; ti < talentEffects.length; ti++) {
+    const ef = talentEffects[ti];
+    const p = ef.primitive;
+    if (p === 'REDEPLOY_MOD') {
+      const rm = Number(ef.respawnMul != null ? ef.respawnMul : (ef.params && ef.params.respawnMul));
+      const rd = Number(ef.respawnDeltaSec != null ? ef.respawnDeltaSec : (ef.params && ef.params.respawnDeltaSec));
+      const rr = Number(ef.retreatRefundRatio != null ? ef.retreatRefundRatio : (ef.params && ef.params.retreatRefundRatio));
+      if (rm > 0) respawnSec *= rm;
+      if (Number.isFinite(rd)) respawnSec = Math.max(1, respawnSec + rd);
+      if (rr > 0) retreatRefundRatio = rr;
+      if (ef.fullRefundOnRetreat || (ef.params && ef.params.fullRefundOnRetreat)) fullRefundOnRetreat = true;
+    } else if (p === 'STEALTH_REVEAL' && (ef.always || ef.on === 'passive')) {
+      passiveRevealEf = ef;
+    }
+  }
   return {
     id: entry.unitId || entry.id || stats0.charId || `U${idx + 1}`,
     charId: stats0.charId || entry.charId || null,

@@ -263,7 +263,7 @@
       ctx.fillStyle = '#e2f8ff';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`S${skillIndex || 1}`, x + size / 2, y + size / 2 + 0.5);
+      ctx.fillText(`${skillIndex || 1}技`, x + size / 2, y + size / 2 + 0.5);
     }
     ctx.restore();
 
@@ -958,6 +958,76 @@
       ctx.restore();
     }
 
+    _computeDragConstraints(da) {
+      const ops = this._operators();
+      const op = ops.find((o) => (o.unitId || o.charId) === da.unitId) || {};
+      const st = op.stats || {};
+      const act = ((this.playbook && this.playbook.actions) || []).find((a) => a.id === da.actionId) || {};
+      const tl = (this.simResult && this.simResult.compiledTimeline) || [];
+      const out = { kind: act.action || 'skill', banStart: null, banEnd: null, readyFrame: null, warnText: null, okText: null, isInvalid: false };
+
+      if (out.kind === 'skill') {
+        const spCost = Number((op.skill && op.skill.spCost) != null ? op.skill.spCost : (st.spCost != null ? st.spCost : 30));
+        const spInit = Number((op.skill && op.skill.spInit) != null ? op.skill.spInit : (st.spInit != null ? st.spInit : 0));
+        // Find most recent deploy / previous skill end before origFrame for this unit
+        let lastDep = -1;
+        let lastSkEnd = -1;
+        for (const ev of tl) {
+          if (ev.unitId !== da.unitId || ev.frame >= da.origFrame) continue;
+          if (ev.action === 'deploy') lastDep = Math.max(lastDep, ev.frame);
+          if (ev.action === 'skill_end') lastSkEnd = Math.max(lastSkEnd, ev.frame);
+        }
+        if (lastSkEnd > lastDep && lastSkEnd >= 0) {
+          out.banStart = lastSkEnd;
+          out.readyFrame = Math.round(lastSkEnd + Math.max(0, spCost) * FPS);
+          out.banEnd = out.readyFrame;
+        } else if (lastDep >= 0) {
+          out.banStart = lastDep;
+          out.readyFrame = Math.round(lastDep + Math.max(0, spCost - spInit) * FPS);
+          out.banEnd = out.readyFrame;
+        }
+        if (out.readyFrame != null) {
+          const diff = da.currentFrame - out.readyFrame;
+          if (diff < 0) {
+            out.isInvalid = true;
+            out.warnText = `差${-diff}帧满技力`;
+          } else {
+            out.okText = `技力充裕 +${diff}帧`;
+          }
+        }
+      } else if (out.kind === 'deploy') {
+        const respawnSec = Number(st.respawnTime != null ? st.respawnTime : 70);
+        let lastRet = -1;
+        for (const ev of tl) {
+          if (ev.unitId === da.unitId && ev.action === 'retreat' && ev.frame < da.origFrame) {
+            lastRet = Math.max(lastRet, ev.frame);
+          }
+        }
+        if (lastRet >= 0) {
+          out.banStart = lastRet;
+          out.banEnd = Math.round(lastRet + respawnSec * FPS);
+          if (da.currentFrame < out.banEnd) {
+            out.isInvalid = true;
+            out.warnText = `再部署冷却中(差${out.banEnd - da.currentFrame}帧)`;
+          }
+        }
+        const needCost = Number(st.baseDeployCost != null ? st.baseDeployCost : (st.cost != null ? st.cost : 10));
+        const curDp = this._dpAtFrame(da.currentFrame);
+        const curve = (this.simResult && this.simResult.dpCurve) || [];
+        const firstAffordable = curve.find((p) => p.dp >= needCost && (out.banEnd == null || p.frame >= out.banEnd));
+        if (firstAffordable) out.readyFrame = firstAffordable.frame;
+        if (curDp != null) {
+          if (curDp < needCost) {
+            out.isInvalid = true;
+            out.warnText = `${curDp}费/需${needCost}费 (缺${needCost - curDp}费)`;
+          } else if (!out.isInvalid) {
+            out.okText = `${curDp}费/需${needCost}费 (余+${curDp - needCost})`;
+          }
+        }
+      }
+      return out;
+    }
+
     _drawDragGhost(ctx) {
       const da = this.dragAction;
       const dx = (da.currentFrame - da.origFrame) * this._ppf();
@@ -965,10 +1035,60 @@
       const gw = Math.max(22, da.x1 - da.x0);
       const gy0 = da.y0;
       const gh = Math.max(18, da.y1 - da.y0);
+      const info = this._computeDragConstraints(da);
 
       ctx.save();
-      ctx.fillStyle = 'rgba(92, 225, 255, 0.28)';
-      ctx.strokeStyle = '#5ce1ff';
+
+      // 1) Cooldown / SP-charge red-hatched forbidden ghost band on this operator's lane
+      if (info.banStart != null && info.banEnd != null && info.banEnd > info.banStart) {
+        const bx0 = Math.max(this.gutterW, this._xOf(info.banStart));
+        const bx1 = Math.min(this.W, this._xOf(info.banEnd));
+        if (bx1 > bx0) {
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+          ctx.fillRect(bx0, gy0 - 3, bx1 - bx0, gh + 6);
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let sx = bx0 - gh; sx < bx1; sx += 8) {
+            ctx.moveTo(Math.max(bx0, sx), gy0 - 3);
+            ctx.lineTo(Math.min(bx1, sx + gh + 6), gy0 + gh + 3);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // 2) Green readiness line (SP ready / DP affordable frame)
+      if (info.readyFrame != null) {
+        const rx = Math.round(this._xOf(info.readyFrame)) + 0.5;
+        if (rx >= this.gutterW && rx <= this.W) {
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.92)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([3, 2]);
+          ctx.beginPath();
+          ctx.moveTo(rx, this.rulerH);
+          ctx.lineTo(rx, this.H);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const rLbl = `${info.kind === 'deploy' ? '够费' : '技力满'} ${info.readyFrame}帧`;
+          ctx.font = `700 9.5px ${MONO}`;
+          const rtw = ctx.measureText(rLbl).width + 10;
+          const rbx = Math.max(this.gutterW + 4, Math.min(this.W - rtw - 6, rx - rtw / 2));
+          ctx.fillStyle = 'rgba(6, 42, 34, 0.94)';
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+          roundRect(ctx, rbx, this.rulerH + 2, rtw, 16, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#a7f3d0';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(rLbl, rbx + 5, this.rulerH + 10);
+        }
+      }
+
+      // 3) Dragged node ghost box (crimson alert when violating SP/DP/redeploy, bright cyan when valid)
+      ctx.fillStyle = info.isInvalid ? 'rgba(244, 63, 94, 0.30)' : 'rgba(92, 225, 255, 0.28)';
+      ctx.strokeStyle = info.isInvalid ? '#fb7185' : '#5ce1ff';
       ctx.lineWidth = 1.6;
       ctx.setLineDash([4, 2]);
       roundRect(ctx, gx0, gy0, gw, gh, 6);
@@ -977,21 +1097,22 @@
       ctx.setLineDash([]);
 
       const delta = da.currentFrame - da.origFrame;
-      const lbl = `${da.currentFrame}帧 (${delta >= 0 ? '+' : ''}${delta}帧)`;
+      const tail = info.warnText ? ` · ⚠ ${info.warnText}` : (info.okText ? ` · ✓ ${info.okText}` : '');
+      const lbl = `${da.currentFrame}帧 (${delta >= 0 ? '+' : ''}${delta}帧)${tail}`;
       ctx.font = `700 10px ${MONO}`;
-      const tw = ctx.measureText(lbl).width + 12;
+      const tw = ctx.measureText(lbl).width + 14;
       const bx = Math.max(this.gutterW + 6, Math.min(this.W - tw - 8, gx0));
-      const by = Math.max(this.rulerH + 4, gy0 - 22);
-      ctx.fillStyle = '#071b29';
-      ctx.strokeStyle = '#5ce1ff';
+      const by = Math.max(this.rulerH + 22, gy0 - 22);
+      ctx.fillStyle = info.isInvalid ? '#2b0b14' : '#071b29';
+      ctx.strokeStyle = info.isInvalid ? '#fb7185' : '#5ce1ff';
       ctx.lineWidth = 1;
       roundRect(ctx, bx, by, tw, 18, 4);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#e0f7ff';
+      ctx.fillStyle = info.isInvalid ? '#ffe4e6' : '#e0f7ff';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(lbl, bx + 6, by + 9.5);
+      ctx.fillText(lbl, bx + 7, by + 9.5);
       ctx.restore();
     }
 
@@ -1523,12 +1644,13 @@
       const detailName = String(startEv.detail || '').replace(/\s*\([^)]*\).*$/, '').trim();
       const fullSkillName = (detailName && detailName !== 'skill')
         ? detailName
-        : ((op.skill && op.skill.name) || (op.stats && op.stats.skillName) || `S${skillIndex}`);
+        : ((op.skill && op.skill.name) || (op.stats && op.stats.skillName) || `${skillIndex}技`);
+      const cueSuffix = (act && act.cue) ? ` · 参照: ${act.cue}` : '';
 
       this.hitboxes.push({
         kind: 'action', actionId: startEv.actionId, unitId, frame: startEv.frame,
         x0, x1, y0: barY - 2, y1: barY + barH + 2,
-        label: `${op.nameZh || unitId} ${skillIndex}技「${fullSkillName}」 ${startEv.frame}→${endFrame}帧 (${isPerm ? '永续' : `${durSec.toFixed(1)}秒`})`,
+        label: `${op.nameZh || unitId} ${skillIndex}技「${fullSkillName}」 ${startEv.frame}→${endFrame}帧 (${isPerm ? '永续' : `${durSec.toFixed(1)}秒`})${cueSuffix}`,
       });
     }
 

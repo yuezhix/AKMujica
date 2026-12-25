@@ -161,6 +161,9 @@
     lastPauseFiredAt: -1e9,
     selectedId: null,
     edits: new Map(), // id -> { id, track, originalFrame, frame, label }
+    baseReminderFrames: new Map(), // original baseline frames for instant reset after delay alignment
+    basePauseFrames: new Map(),
+    totalShiftFrames: 0,
     flashes: new Map(), // pause id -> { at, kind: 'fired'|'debounced' }
     alerted: new Map(), // reminder id -> 'pre' | 'hit'
     demoFired: new Set(),
@@ -183,14 +186,14 @@
     ledAdb: $('led-adb'), ledAdbMini: $('led-adb-mini'), adbDotBtn: $('btn-adb-dot'),
     adbSelect: $('adb-select'), adbRefresh: $('btn-adb-refresh'),
     btnModeSpotlight: $('btn-mode-spotlight'), btnModeStrip: $('btn-mode-strip'),
-    magnet: $('btn-magnet'), arm: $('chk-arm'), sound: $('btn-sound'), soundWaves: $('ico-sound-waves'), opacity: $('rng-opacity'), opacityVal: $('opacity-val'),
+    magnet: $('btn-magnet'), arm: $('chk-arm'), alignNow: $('btn-align-now'), alignReset: $('btn-align-reset'), sound: $('btn-sound'), soundWaves: $('ico-sound-waves'), opacity: $('rng-opacity'), opacityVal: $('opacity-val'),
     lock: $('btn-lock'), close: $('btn-close'),
     // Spotlight DOM
     spotlightView: $('spotlight-view'),
     spPortraitFrame: $('sp-portrait-frame'), spAvatar: $('sp-avatar'), spAvatarFb: $('sp-avatar-fb'),
     spActionEmblem: $('sp-action-emblem'), spSkillImg: $('sp-skill-img'), spActionVec: $('sp-action-vec'),
     spOpName: $('sp-op-name'), spActionBadge: $('sp-action-badge'),
-    spPausePill: $('sp-pause-pill'), spTileChip: $('sp-tile-chip'),
+    spPausePill: $('sp-pause-pill'), spTileChip: $('sp-tile-chip'), spCuePill: $('sp-cue-pill'),
     spRingWrap: $('sp-ring-wrap'), spRingFg: $('sp-ring-fg'),
     spCdMain: $('sp-cd-main'), spCdSub: $('sp-cd-sub'), spFrameHint: $('sp-frame-hint'),
     minimap: $('minimap'), spMapCoord: $('sp-map-coord'),
@@ -511,8 +514,20 @@
   // ------------------------------------------------------------------ apply state
   function applyState(next) {
     if (!next || typeof next !== 'object') return;
-    if (next.reminderNodes) S.reminderNodes = normNodes(next.reminderNodes, 'op');
-    if (next.pauseNodes) S.pauseNodes = markAdjacent(normNodes(next.pauseNodes, 'pause'));
+    if (next.reminderNodes) {
+      S.reminderNodes = normNodes(next.reminderNodes, 'op');
+      V.baseReminderFrames.clear();
+      for (const n of S.reminderNodes) V.baseReminderFrames.set(n.id, n.frame);
+    }
+    if (next.pauseNodes) {
+      S.pauseNodes = markAdjacent(normNodes(next.pauseNodes, 'pause'));
+      V.basePauseFrames.clear();
+      for (const n of S.pauseNodes) V.basePauseFrames.set(n.id, n.frame);
+    }
+    if (next.reminderNodes || next.pauseNodes) {
+      V.totalShiftFrames = 0;
+      renderAlignBadge();
+    }
     if (next.mapMini !== undefined) S.mapMini = next.mapMini;
     for (const k of ['fps', 'title', 'magnetFollow', 'autoPauseArmed', 'opacity', 'clickThrough', 'preAlertFrames', 'pauseLeadFrames']) {
       if (next[k] !== undefined) S[k] = next[k];
@@ -717,6 +732,7 @@
         el.spActionBadge.className = 'sp-action-badge kind-retreat';
         el.spPausePill.hidden = true;
         el.spTileChip.textContent = '';
+        if (el.spCuePill) { el.spCuePill.hidden = true; el.spCuePill.textContent = ''; }
         el.spFrameHint.textContent = '—帧';
         el.spMapCoord.textContent = '';
       }
@@ -738,7 +754,8 @@
     const hasAutoPause = isNodeAutoPaused(hero);
 
     // 1. Update Hero Card DOM only when hero identity or metadata changes
-    const heroSig = `${hero.id}|${hero.frame}|${meta.charId}|${meta.skillId}|${meta.kind}|${meta.tag}|${hasAutoPause}|${S.autoPauseArmed}|${done}`;
+    const heroCue = String(hero.cue || '').trim();
+    const heroSig = `${hero.id}|${hero.frame}|${meta.charId}|${meta.skillId}|${meta.kind}|${meta.tag}|${heroCue}|${hasAutoPause}|${S.autoPauseArmed}|${done}`;
     if (V.heroKey !== heroSig) {
       V.heroKey = heroSig;
       el.spAvatarFb.textContent = monogramOf(meta.opName, meta.charId);
@@ -760,6 +777,11 @@
       el.spTileChip.textContent = meta.tile
         ? `[${meta.tile[0]},${meta.tile[1]}] ${DIR_ARROW[meta.direction] || '→'}`
         : '';
+      if (el.spCuePill) {
+        el.spCuePill.hidden = !heroCue;
+        el.spCuePill.textContent = heroCue ? `👁 ${heroCue}` : '';
+        el.spCuePill.title = heroCue;
+      }
       el.spFrameHint.textContent = `${hero.frame}帧`;
       el.spMapCoord.textContent = meta.tile ? `[${meta.tile[0]},${meta.tile[1]}] ${DIR_ARROW[meta.direction] || ''}`.trim() : '';
     }
@@ -1763,6 +1785,7 @@
     }
     if (e.key === 'm' || e.key === 'M') { setMagnet(!S.magnetFollow); e.preventDefault(); }
     if (e.key === 's' || e.key === 'S') { toggleSound(); e.preventDefault(); }
+    if (e.key === 'a' || e.key === 'A') { alignToLiveNow(); e.preventDefault(); }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const step = e.shiftKey ? 5 : 1;
       const d = (e.key === 'ArrowLeft' ? -1 : 1) * step;
@@ -1772,6 +1795,65 @@
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { V.zoom = Math.min(8, Math.max(1.0, V.zoom * (e.key === 'ArrowUp' ? 1.15 : 1 / 1.15))); e.preventDefault(); }
     if (e.key === 'Escape') { V.selectedId = null; renderSelection(); }
   });
+
+  function renderAlignBadge() {
+    if (!el.alignReset) return;
+    if (V.totalShiftFrames === 0) {
+      el.alignReset.hidden = true;
+      el.alignReset.textContent = '';
+    } else {
+      el.alignReset.hidden = false;
+      el.alignReset.textContent = `${V.totalShiftFrames > 0 ? '+' : ''}${V.totalShiftFrames}帧 ×`;
+    }
+  }
+
+  function alignToLiveNow() {
+    const live = Math.round(liveFrame());
+    const { hero } = pickSpotlightNodes(live);
+    if (!hero) { toast('暂无待对齐的动作节点', 'warn'); return; }
+    const delta = live - hero.frame;
+    if (delta === 0) { toast('当前帧已精准对齐，无需偏移', 'ok'); return; }
+    const fromFrame = hero.frame;
+    for (const n of S.reminderNodes) {
+      if (n.frame >= fromFrame) n.frame = Math.max(0, Math.round(n.frame + delta));
+    }
+    for (const p of S.pauseNodes) {
+      if (p.frame >= fromFrame) p.frame = Math.max(0, Math.round(p.frame + delta));
+    }
+    S.pauseNodes = markAdjacent(S.pauseNodes);
+    V.totalShiftFrames += delta;
+    V.alerted.clear();
+    V.heroKey = '';
+    V.queueSig = '';
+    renderAlignBadge();
+    if (bridge && typeof bridge.shiftOffset === 'function') {
+      call(bridge.shiftOffset, { delta, fromFrame, totalShift: V.totalShiftFrames });
+    }
+    toast(`已按当前帧对齐：本动及后续整体 ${delta > 0 ? '+' : ''}${delta}帧`, 'ok');
+  }
+
+  function resetLiveShift() {
+    if (V.totalShiftFrames === 0) return;
+    for (const n of S.reminderNodes) {
+      if (V.baseReminderFrames.has(n.id)) n.frame = V.baseReminderFrames.get(n.id);
+    }
+    for (const p of S.pauseNodes) {
+      if (V.basePauseFrames.has(p.id)) p.frame = V.basePauseFrames.get(p.id);
+    }
+    S.pauseNodes = markAdjacent(S.pauseNodes);
+    V.totalShiftFrames = 0;
+    V.alerted.clear();
+    V.heroKey = '';
+    V.queueSig = '';
+    renderAlignBadge();
+    if (bridge && typeof bridge.shiftOffset === 'function') {
+      call(bridge.shiftOffset, { reset: true, delta: 0, totalShift: 0 });
+    }
+    toast('已复位延迟校准（0帧）', 'ok');
+  }
+
+  if (el.alignNow) el.alignNow.addEventListener('click', alignToLiveNow);
+  if (el.alignReset) el.alignReset.addEventListener('click', resetLiveShift);
 
   function toggleSound() {
     S.soundEnabled = !S.soundEnabled;

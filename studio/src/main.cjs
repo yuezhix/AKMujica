@@ -396,6 +396,7 @@ function buildHudNodesFromSim(playbook, simResult, opts = {}) {
     const nodeId = (act && act.id) || `n_${idx++}_${ev.frame}`;
     const frame = Math.max(0, Math.round(Number(ev.frame) || 0));
     const autoPause = Boolean(act && act.autoPause);
+    const cue = (act && typeof act.cue === 'string' && act.cue.trim()) ? act.cue.trim() : '';
 
     reminderNodes.push({
       id: nodeId,
@@ -409,6 +410,7 @@ function buildHudNodesFromSim(playbook, simResult, opts = {}) {
       tile,
       direction,
       autoPause,
+      cue,
       detail: ev.detail || '',
     });
     if (autoPause) {
@@ -425,6 +427,7 @@ function buildHudNodesFromSim(playbook, simResult, opts = {}) {
         tile,
         direction,
         autoPause: true,
+        cue,
       });
     }
     canonicalNodes.push({
@@ -438,7 +441,7 @@ function buildHudNodesFromSim(playbook, simResult, opts = {}) {
       tile,
       direction,
       autoPause,
-      note: ev.detail || undefined,
+      note: cue || ev.detail || undefined,
     });
   }
 
@@ -642,6 +645,8 @@ function startApp() {
   // Runtime state
   let mainWindow = null;
   let hudHandle = null;
+  let baseHudPauseNodes = [];
+  let liveHudPauseNodes = [];
   let activePlaybook = null;
   let lastSimResult = null;
   let cachedProbes = new Map();
@@ -1375,6 +1380,8 @@ function startApp() {
 
     // Sync pause nodes into MuMu 12 auto-pause scheduler
     const pauseWarnings = mumuCtrl.setNodes(pauseNodes);
+    baseHudPauseNodes = pauseNodes.map((n) => Object.assign({}, n));
+    liveHudPauseNodes = pauseNodes.map((n) => Object.assign({}, n));
 
     const status = buildRuntimeStatus();
     const titleParts = [pb.name || pb.id || 'Mujica 战术轴'];
@@ -1490,11 +1497,43 @@ function startApp() {
               mainWindow.webContents.send('hud:write-back', { kind: 'write-back-nodes', edits: evt.payload || [] });
             }
             return { forwarded: true };
-          case 'nudge-frame':
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.webContents.send('hud:write-back', { kind: 'nudge-frame', payload: evt.payload });
+          case 'nudge-frame': {
+            const p = evt.payload || {};
+            const delta = Math.round(Number(p.delta) || 0);
+            if (delta !== 0 && p.nodeId && liveHudPauseNodes.length) {
+              for (const pn of liveHudPauseNodes) {
+                if (pn.id === p.nodeId || pn.sourceActionId === p.nodeId) {
+                  pn.frame = Math.max(0, Math.round(pn.frame + delta));
+                }
+              }
+              mumuCtrl.setNodes(liveHudPauseNodes);
             }
-            return { forwarded: true };
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('hud:write-back', { kind: 'nudge-frame', payload: p });
+            }
+            return { forwarded: true, pauseNodesSynced: liveHudPauseNodes.length };
+          }
+          case 'shift-offset': {
+            const p = evt.payload || {};
+            if (p.reset) {
+              liveHudPauseNodes = baseHudPauseNodes.map((n) => Object.assign({}, n));
+            } else {
+              const delta = Math.round(Number(p.delta) || 0);
+              const fromFrame = Number.isFinite(Number(p.fromFrame)) ? Number(p.fromFrame) : 0;
+              if (delta !== 0) {
+                for (const pn of liveHudPauseNodes) {
+                  if (pn.frame >= fromFrame) {
+                    pn.frame = Math.max(0, Math.round(pn.frame + delta));
+                  }
+                }
+              }
+            }
+            const warnings = mumuCtrl.setNodes(liveHudPauseNodes);
+            if (mainWindow && !mainWindow.isDestroyed()) {
+              mainWindow.webContents.send('hud:write-back', { kind: 'shift-offset', payload: p });
+            }
+            return { ok: true, pauseCount: liveHudPauseNodes.length, warnings };
+          }
           default:
             return { ok: true };
         }
@@ -1789,6 +1828,12 @@ function startApp() {
       activePlaybook = pb;
       const res = simulatePlaybookWithOverlays(pb, opts || {});
       lastSimResult = res;
+      // Live hot-sync to an already-open HUD & MuMu auto-pause scheduler whenever the author tweaks the timeline!
+      if (hudHandle && !opts?.skipHudSync) {
+        try {
+          openOrUpdateHud({ playbook: pb, simResult: res });
+        } catch (_) { /* keep sim non-blocking */ }
+      }
       return res;
     });
 
