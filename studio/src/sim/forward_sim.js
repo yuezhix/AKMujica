@@ -155,6 +155,21 @@ function makeStatuses() {
   return { sleep: -1, root: -1, stun: -1, frozen: -1, attract: -1, sluggish: -1, tremble: -1, palsy: -1, levitate: -1, silence: -1 };
 }
 
+function computeRouteLength(rc) {
+  let len = 0;
+  let pos = rc.start;
+  for (let i = 0; i < rc.cps.length; i++) {
+    const cp = rc.cps[i];
+    if (cp.type === 'MOVE' && cp.pos) {
+      len += dist2(pos, cp.pos);
+      pos = cp.pos;
+    } else if (cp.type === 'APPEAR_AT_POS' && cp.pos) {
+      pos = cp.pos;
+    }
+  }
+  return len;
+}
+
 function buildEnemy(def, idx, runes, moveMultiplier) {
   const withRunes = applyRunesToEnemy(Object.assign({}, def, { attributes: Object.assign({}, def.attributes || {}) }), runes);
   const attrs = withRunes.attributes;
@@ -193,7 +208,7 @@ function buildEnemy(def, idx, runes, moveMultiplier) {
     phases, phaseIndex: 0, pendingPhase: null, invulnUntil: -1,
     maxHp: phases[0].maxHp, hp: phases[0].maxHp,
     ep: {}, impair: null, resShredUntil: null, resShredFlat: 0, weakenUntil: -1, debuffs: null,
-    blockedBy: null, blocker: null, mark: null, progress: 0, _score: 0,
+    blockedBy: null, blocker: null, mark: null, progress: 0, totalRouteDist: computeRouteLength(rc), _score: 0,
     attackReadyFrame: 0, noDpOnKill: !!def.noDpOnKill,
     killFrame: null, leakFrame: null,
     overflowDiscarded: 0, damageBlockedByInvuln: 0, damageTaken: 0, teleports: 0, lastTeleportFrame: -1, bursts: 0,
@@ -260,7 +275,8 @@ function buildUnit(entry0, idx, runes, opts) {
   const entry = resolveUnitEntry(entry0);
   const stats0 = entry.stats || {};
   const stats = applyRunesToOperator(stats0, runes, 0);
-  const costDelta = opts && opts.costDeltaByCharId && stats0.charId ? Number(opts.costDeltaByCharId[stats0.charId] || 0) : 0;
+  const selfCostDelta = num(entry.selfCostDelta, 0);
+  const costDelta = (opts && opts.costDeltaByCharId && stats0.charId ? Number(opts.costDeltaByCharId[stats0.charId] || 0) : 0) + selfCostDelta;
   if (costDelta) { stats.baseDeployCost = Math.max(0, stats.baseDeployCost + costDelta); stats.cost = stats.baseDeployCost; }
   const skill = Object.assign({
     spType: stats0.spType, skillType: stats0.skillType, spInit: stats0.spInit, spCost: stats0.spCost,
@@ -377,6 +393,24 @@ function buildUnit(entry0, idx, runes, opts) {
     modElementScale: num(mods.elementScale, 1),
     modDamageType: mods.damageType || null,
     maxTargetsSkill: Math.max(1, num(mods.maxTargets, 1)),
+    ext: {
+      modRangeTiles: mods.rangeTiles != null ? Number(mods.rangeTiles) : -1,
+      modResShredFlat: num(mods.resShredFlat, 0),
+      modMeleeBlock: !!mods.meleeBlock,
+      skillBlockTile: toPos(entry.skillBlockTile) || null,
+      passiveResShredFlat: num(entry.passiveResShredFlat, 0),
+      dpFloor: num(entry.dpFloor, 0),
+      nextDeployCostDelta: num(entry.nextDeployCostDelta, 0),
+      chargesSpOnHeal: !!entry.chargesSpOnHeal,
+      healSpReadyFrame: 0,
+      palsyElementalScale: num(entry.palsyElementalScale, 0),
+      modPalsyElementalScale: num(mods.palsyElementalScale, 0),
+      modPalsyChainTargets: num(mods.palsyChainTargets, 0),
+      skillOnAllySkillPalsy: num(mods.onAllySkillPalsy, 0),
+      s3AllyTriggerCount: 0,
+      spRateScale: 1,
+      blockPos: toPos(entry.tile) || [0, 0]
+    },
     rt: P.createSkillRuntime(skill),
     deployed: false, deployCount: 0, paidCost: 0, respawnReadyFrame: 0, deployFrame: -1,
     attackReadyFrame: 0, pendingHitFrame: -1, pendingCount: 0, targets: objArray(),
@@ -458,7 +492,7 @@ function refreshDeployed(S) {
     const u = S.units[i];
     if (!u.deployed) continue;
     d.push(u);
-    if (u.isMelee) m.push(u);
+    if (u.isMelee || u.ext.modMeleeBlock) m.push(u);
     if (u.sleepDotAtkScale > 0) sd.push(u);
   }
 }
@@ -498,7 +532,8 @@ function unitBat(u) {
   return u.bat0;
 }
 function unitBlock(S, u) {
-  if (!u.deployed || !u.isMelee) return 0;
+  if (!u.deployed) return 0;
+  if (!u.isMelee && !(u.ext.modMeleeBlock && u.rt.active)) return 0;
   if (isFc(u, S.f)) return 0;
   if (u.liberator !== null && !u.rt.active) return 0;
   const b = u.block0 + (u.rt.active ? u.modBlockDelta : 0);
@@ -514,8 +549,12 @@ function unitCanAttack(S, u) {
   return true;
 }
 
+function unitRange(u) {
+  return (u.rt.active && u.ext.modRangeTiles > 0) ? u.ext.modRangeTiles : u.rangeTiles;
+}
+
 function inRange(u, e, radius) {
-  const r = (radius == null ? u.rangeTiles : radius) + 0.5;
+  const r = (radius == null ? unitRange(u) : radius) + 0.5;
   const dx = e.pos[0] - u.tile[0], dy = e.pos[1] - u.tile[1];
   return dx * dx + dy * dy <= r * r + EPS;
 }
@@ -523,7 +562,7 @@ function inRange(u, e, radius) {
 /** Fill u.targets with up to k targets: blocked-by-me first, then furthest route progress. */
 function acquireTargets(S, u, k, radius) {
   const out = u.targets; out.length = 0;
-  const r0 = (radius == null ? u.rangeTiles : radius) + 0.5;
+  const r0 = (radius == null ? unitRange(u) : radius) + 0.5;
   const r2 = r0 * r0 + EPS;
   const f = S.f;
   const active = S.active;
@@ -550,7 +589,8 @@ function acquireTargets(S, u, k, radius) {
       if (!revealed) continue;
     }
     if (!u.canAttackSleeping && e.statuses.sleep > f) continue;
-    const score = (e.blocker === u ? 1e9 : 0) + e.progress;
+    const rem = Math.max(0, e.totalRouteDist - e.progress);
+    const score = (e.blocker === u ? 1e9 : 0) - rem;
     e._score = score;
     if (out.length < k) out.push(e);
     else {
@@ -586,11 +626,37 @@ function dealDamage(S, u, e, dmg, source) {
   return r;
 }
 
+function triggerPalsyElementalSynergy(S, e) {
+  if (!e || !e.alive || e.leaked || e.hidden || S.palsyUnits.length === 0) return;
+  for (let i = 0; i < S.palsyUnits.length; i++) {
+    const m = S.palsyUnits[i];
+    if (!m.deployed || !e.alive) continue;
+    const active = m.rt.active;
+    const scale = (active && m.ext.modPalsyElementalScale > 0) ? m.ext.modPalsyElementalScale : m.ext.palsyElementalScale;
+    if (!(scale > 0)) continue;
+    const rawAtk = unitAtk(S, m) * scale;
+    dealDamage(S, m, e, P.computeHitDamage(rawAtk, 'ELEMENT', e, S.f), 'palsy_element');
+    // Mantra S3 chain bounce: jumps elemental damage to up to `modPalsyChainTargets` nearby enemies
+    if (active && m.ext.modPalsyChainTargets > 0) {
+      let bounced = 0;
+      for (let j = 0; j < S.active.length && bounced < m.ext.modPalsyChainTargets; j++) {
+        const other = S.active[j];
+        if (other === e || !other.alive || other.leaked || other.hidden) continue;
+        if (dist2(other.pos, e.pos) <= 2.5 + EPS) {
+          dealDamage(S, m, other, P.computeHitDamage(rawAtk, 'ELEMENT', other, S.f), 'palsy_chain');
+          bounced++;
+        }
+      }
+    }
+  }
+}
+
 function applyElement(S, u, e, element, amount) {
   const r = P.applyElementBuildup(e, element, amount, S.f);
   if (r.burst) {
     timeline(S, { action: 'element_burst', enemyId: e.id, unitId: u.id, detail: `${r.element} burst (threshold ${C.elementThreshold(e.level)})` });
     if (r.burstDamage > 0) dealDamage(S, u, e, r.burstDamage, 'element_burst');
+    if (r.element === 'NERVOUS' && e.alive) triggerPalsyElementalSynergy(S, e);
   }
 }
 
@@ -599,6 +665,7 @@ function applyEnemyControl(S, u, e, status, frames, a) {
   if (r.immune) { immuneConflict(S, u, e, 'CONTROL_SPAN', status); return; }
   if (a && !(r.until <= a.controlSpanEnd)) a.controlSpanEnd = r.until;
   if (status === 'levitate') releaseBlock(S, e);
+  if (status === 'palsy' && e.alive) triggerPalsyElementalSynergy(S, e);
 }
 
 // ===========================================================================
@@ -703,6 +770,7 @@ function endSkillFor(S, u, reason) {
   const rt = u.rt;
   const wasDuration = rt.kind === SKILL_KIND.DURATION;
   if (!P.endSkill(rt, S.f, reason)) return;
+  u.ext.blockPos = u.tile;
   for (const id of u.controlledAllies) { const ally = S.unitById.get(id); if (ally) P.clearFriendlyControlFrom(ally, u.id); }
   u.controlledAllies.length = 0;
   if (u.sow !== null) {
@@ -723,6 +791,8 @@ function doActivate(S, u, a, how) {
   const rt = u.rt;
   const f = S.f;
   if (!P.activateSkill(rt, f)) return false;
+  u.ext.s3AllyTriggerCount = 0;
+  if (u.ext.modMeleeBlock && u.ext.skillBlockTile) u.ext.blockPos = u.ext.skillBlockTile;
   if (a) {
     a.activationStart = f;
     a.skillSpanEnd = rt.kind === SKILL_KIND.DURATION ? rt.endFrame : (rt.kind === SKILL_KIND.INSTANT ? f : Infinity);
@@ -731,27 +801,64 @@ function doActivate(S, u, a, how) {
   }
   timeline(S, { action: how || 'skill', unitId: u.id, actionId: a ? a.id : null, intent: a ? a.intent.kind : 'AUTO', detail: `${u.skill.name || u.stats.skillName || 'skill'} (${rt.kind}) charges left ${rt.charges}` });
   applyActivationEffects(S, u, a);
+  // Mantra S3 passive: when any ally (incl. self) in range activates a skill, apply palsy + elemental burst (up to 3 times per S3)
+  if (S.palsyUnits.length > 0 && S.active.length > 0) {
+    for (let i = 0; i < S.palsyUnits.length; i++) {
+      const m = S.palsyUnits[i];
+      if (!m.deployed || !m.rt.active || !(m.ext.skillOnAllySkillPalsy > 0) || m.ext.s3AllyTriggerCount >= 3) continue;
+      if (dist2(u.tile, m.tile) > unitRange(m) + 0.5 + EPS) continue;
+      m.ext.s3AllyTriggerCount++;
+      for (let j = 0; j < S.active.length; j++) {
+        const e = S.active[j];
+        if (!e.alive || e.leaked || e.hidden || !inRange(m, e)) continue;
+        applyEnemyControl(S, m, e, 'palsy', Math.round(1.5 * FPS), null);
+      }
+    }
+  }
   return true;
 }
 
 function doDeploy(S, u, a) {
   const f = S.f;
-  const cost = computeRedeployCost(u.baseDeployCost, u.deployCount);
+  const rawCost = computeRedeployCost(u.baseDeployCost, u.deployCount);
+  const cost = Math.max(0, rawCost + S.nextDeployDiscount);
   if (u.deployed) return { ok: false, reason: 'ALREADY_DEPLOYED' };
   if (f < u.respawnReadyFrame) return { ok: false, reason: 'REDEPLOY_NOT_READY', shortByFrames: u.respawnReadyFrame - f };
   if (S.forbidden.has(u.tile[0] + ',' + u.tile[1])) return { ok: false, reason: 'FORBIDDEN_TILE' };
-  if (S.dp < cost) return { ok: false, reason: 'DP_SHORTFALL', shortByDp: cost - S.dp };
-  setDp(S, S.dp - cost);
+  let tileInfo = null;
+  if (S.tileMap !== null) {
+    tileInfo = S.tileMap.get(u.tile[0] + ',' + u.tile[1]) || null;
+    if (!tileInfo) return { ok: false, reason: 'OUT_OF_BOUNDS' };
+    const bt = String(tileInfo.buildableType || 'NONE').toUpperCase();
+    if (bt === 'NONE') return { ok: false, reason: 'INVALID_TILE_UNBUILDABLE' };
+    if ((u.isMelee && bt === 'RANGED') || (!u.isMelee && bt === 'MELEE')) {
+      return { ok: false, reason: 'INVALID_TILE_TERRAIN' };
+    }
+  }
+  if (S.deployLimit > 0 && !u.isToken) {
+    let nonTok = 0;
+    for (let i = 0; i < S.deployed.length; i++) if (!S.deployed[i].isToken) nonTok++;
+    if (nonTok >= S.deployLimit) return { ok: false, reason: 'DEPLOY_LIMIT_REACHED' };
+  }
+  if (S.dp - cost < S.dpFloor) return { ok: false, reason: 'DP_SHORTFALL', shortByDp: (cost + S.dpFloor) - S.dp };
+  let nextDp = S.dp - cost;
+  if (S.deployExtraCost > 0 && nextDp > 0) nextDp = Math.max(0, nextDp - S.deployExtraCost);
+  setDp(S, nextDp);
+  S.nextDeployDiscount = 0;
+  if (u.ext.nextDeployCostDelta) S.nextDeployDiscount = u.ext.nextDeployCostDelta;
   u.paidCost = cost; u.dpSpent += cost;
   u.deployCount++;
   u.deployed = true; u.deployFrame = f;
+  u.ext.blockPos = u.tile;
   u.hitsSinceDeploy = 0; u.hitCounter = 0;
   u.attackReadyFrame = f + u.deployDelayFrames;
   u.pendingHitFrame = -1;
   u.scanSkipUntil = 0;
   u.libStart = f;
   u.friendlyControl = null;
+  u.ext.spRateScale = (tileInfo && tileInfo.tileKey === 'tile_character' && S.inkTileSpMul > 0 && S.inkTileSpMul !== 1) ? S.inkTileSpMul : 1;
   P.resetSkillOnDeploy(u.rt, f);
+  if (u.ext.chargesSpOnHeal) u.ext.healSpReadyFrame = f + Math.max(1, calcAttackIntervalFrames(unitBat(u), unitAspd(u)));
   S.minDpMargin = S.minDpMargin == null ? S.dp : Math.min(S.minDpMargin, S.dp);
   S.deployOrder.push({ frame: f, unitId: u.id, charId: u.charId, cost, deployIndex: u.deployCount, dpAfter: S.dp });
   timeline(S, { action: 'deploy', unitId: u.id, actionId: a ? a.id : null, intent: a ? a.intent.kind : null, cost, dpAfter: S.dp, detail: `deploy #${u.deployCount} cost ${cost}` });
@@ -886,8 +993,17 @@ function processIntents(S) {
       }
       case 'ASAP_ON_DP': {
         if (a.action !== 'deploy') { const res = tryAction(S, a, u); if (res.ok) finishAction(S, a); break; }
-        const cost = computeRedeployCost(u.baseDeployCost, u.deployCount);
-        if (!u.deployed && f >= u.respawnReadyFrame && S.dp >= cost) { const res = doDeploy(S, u, a); if (res.ok) finishAction(S, a); else failAction(S, a, res); }
+        const rawCost = computeRedeployCost(u.baseDeployCost, u.deployCount);
+        const cost = Math.max(0, rawCost + S.nextDeployDiscount);
+        if (!u.deployed && f >= u.respawnReadyFrame && (S.dp - cost) >= S.dpFloor) {
+          if (S.deployLimit > 0 && !u.isToken) {
+            let nonTok = 0;
+            for (let j = 0; j < S.deployed.length; j++) if (!S.deployed[j].isToken) nonTok++;
+            if (nonTok >= S.deployLimit) break;
+          }
+          const res = doDeploy(S, u, a);
+          if (res.ok) finishAction(S, a); else failAction(S, a, res);
+        }
         break;
       }
       case 'READY_ON_SP':
@@ -1022,14 +1138,16 @@ function updateBlocking(S) {
     if (!e.alive || e.leaked) continue;
     const b = e.blocker;
     if (b !== null) {
-      const ok = b.deployed && unitBlock(S, b) > 0 && !e.hidden && Math.abs(e.pos[0] - b.tile[0]) <= 0.5 + EPS && Math.abs(e.pos[1] - b.tile[1]) <= 0.5 + EPS;
+      const bp = b.ext.blockPos;
+      const ok = b.deployed && unitBlock(S, b) > 0 && !e.hidden && Math.abs(e.pos[0] - bp[0]) <= 0.5 + EPS && Math.abs(e.pos[1] - bp[1]) <= 0.5 + EPS;
       if (ok) continue;
       releaseBlock(S, e);
     }
     if (e.hidden || e.motion === 'FLY' || e.pendingPhase !== null) continue;
     for (let j = 0; j < melee.length; j++) {
       const u = melee[j];
-      if (Math.abs(e.pos[0] - u.tile[0]) > 0.5 + EPS || Math.abs(e.pos[1] - u.tile[1]) > 0.5 + EPS) continue;
+      const bp = u.ext.blockPos;
+      if (Math.abs(e.pos[0] - bp[0]) > 0.5 + EPS || Math.abs(e.pos[1] - bp[1]) > 0.5 + EPS) continue;
       const cap = unitBlock(S, u);
       if (cap > 0 && u.blockedVolume + e.volume <= cap) { e.blocker = u; e.blockedBy = u.id; u.blockedVolume += e.volume; S.blockedCount++; break; }
     }
@@ -1082,13 +1200,15 @@ function resolveHit(S, u) {
   const scale = (strike || active) && u.modAtkScale >= 0 ? u.modAtkScale : 1;
   const atk = baseAtk * scale;
   const dtype = active && u.modDamageType ? u.modDamageType : u.damageType;
+  const flatResShred = (active && u.ext.modResShredFlat > 0) ? u.ext.modResShredFlat : u.ext.passiveResShredFlat;
+  const hitOpts = flatResShred > 0 ? { flatShred: flatResShred } : null;
   const curAction = u.activeActionId ? S.actionById.get(u.activeActionId) : null;
   let landed = 0;
   for (let i = 0; i < u.pendingCount; i++) {
     const e = u.targets[i];
     if (!e || !e.alive || e.leaked || e.hidden) continue;
     landed++;
-    dealDamage(S, u, e, P.computeHitDamage(atk, dtype, e, f), strike ? 'power_strike' : 'attack');
+    dealDamage(S, u, e, P.computeHitDamage(atk, dtype, e, f, hitOpts), strike ? 'power_strike' : 'attack');
     if (u.elementOnHit && e.alive) applyElement(S, u, e, u.elementOnHit.element, baseAtk * num(u.elementOnHit.atkRatio, 0) * (strike ? u.modElementScale : 1));
     u.hitCounter++;
     if (!u.hasHitEffects) continue;
@@ -1202,6 +1322,20 @@ function runFrameLoop(S, tracker, hasWindows, killDeadline, hasKillDeadlines, ma
       if (e.pendingPhase !== null && P.tickBossPhase(e, f)) timeline(S, { action: 'boss_phase_enter', enemyId: e.id, detail: `phase ${e.phaseIndex} hp ${e.hp}` });
       if (e.impair !== null) { const dot = P.tickElement(e, f); if (dot > 0) dealDamage(S, null, e, dot, 'element_dot'); }
     }
+    // 2.5) Optional stage periodic print wave (e.g. CC#5 涤墨作战 38s 拓印)
+    if (S.envPrint !== null && f >= S.envPrint.nextFrame) {
+      S.envPrint.count++;
+      S.envPrint.nextFrame += S.envPrint.periodFrames;
+      const baseDmg = S.envPrint.enemyDmg;
+      const reduced = S.envPrint.reducedEnemies;
+      for (let i = 0; i < active.length; i++) {
+        const e = active[i];
+        if (!e.alive || e.leaked || e.hidden) continue;
+        const mul = (reduced && reduced[e.enemyId] != null) ? reduced[e.enemyId] : 1;
+        if (baseDmg * mul > 0) dealDamage(S, null, e, baseDmg * mul, 'env_print');
+      }
+      timeline(S, { action: 'env_print', detail: `拓印 #${S.envPrint.count} (敌${baseDmg}真伤)` });
+    }
     // 3) skill timers / scheduled manual cancels / DP generation
     for (let i = 0; i < deployed.length; i++) {
       const u = deployed[i];
@@ -1256,12 +1390,22 @@ function runFrameLoop(S, tracker, hasWindows, killDeadline, hasKillDeadlines, ma
     } else {
       for (let i = 0; i < deployed.length; i++) if (deployed[i].pendingHitFrame >= 0) stepAttack(S, deployed[i]);
     }
-    // 11) SP: natural recovery + aura SP + incoming-hit SP
+    // 11) SP: natural recovery + aura SP + incoming-hit SP + medic heal-tick SP
     for (let i = 0; i < deployed.length; i++) {
       const u = deployed[i];
       const rt = u.rt;
       if (rt.spKind === SP_KIND.TIME && rt.charges < rt.maxCharges && rt.spCostU > 0 && f >= rt.lockoutUntil && (!rt.active || rt.kind === SKILL_KIND.INSTANT)) {
-        if (++rt.spU >= rt.spCostU) { rt.spU -= rt.spCostU; if (++rt.charges >= rt.maxCharges) rt.spU = 0; }
+        const rate = u.ext.spRateScale;
+        if (rate === 1) {
+          if (++rt.spU >= rt.spCostU) { rt.spU -= rt.spCostU; if (++rt.charges >= rt.maxCharges) rt.spU = 0; }
+        } else {
+          rt.spU += rate;
+          if (rt.spU >= rt.spCostU - 1e-9) { rt.spU -= rt.spCostU; if (++rt.charges >= rt.maxCharges) rt.spU = 0; }
+        }
+      }
+      if (u.ext.chargesSpOnHeal && rt.spKind === SP_KIND.ATTACK && !rt.active && rt.charges < rt.maxCharges && f >= rt.lockoutUntil && f >= u.ext.healSpReadyFrame) {
+        P.gainSp(rt, FPS, f);
+        u.ext.healSpReadyFrame = f + Math.max(1, calcAttackIntervalFrames(unitBat(u), unitAspd(u)));
       }
       if (u.spEveryFrames > 0 && f > u.deployFrame && (f - u.deployFrame) % u.spEveryFrames === 0) P.gainSp(rt, u.spAmount * FPS, f);
       if (u.incomingHitIntervalFrames > 0 && rt.spKind === SP_KIND.DAMAGE && f > u.deployFrame && (f - u.deployFrame) % u.incomingHitIntervalFrames === 0) P.gainSp(rt, FPS, f);
@@ -1294,6 +1438,22 @@ function runFrameLoop(S, tracker, hasWindows, killDeadline, hasKillDeadlines, ma
  *   violations, metrics: { minDpMargin, vanguardDpSurplus, killMargins, maxControlGapFrames }, failureFrameSnapshot }
  * (+ enemySummary / unitSummary diagnostics)
  */
+function buildTileMap(mapData) {
+  if (!mapData || !Array.isArray(mapData.map) || !Array.isArray(mapData.tiles)) return null;
+  const H = mapData.map.length;
+  const out = new Map();
+  for (let rIdx = 0; rIdx < H; rIdx++) {
+    const rowArr = mapData.map[rIdx];
+    if (!Array.isArray(rowArr)) continue;
+    const gameRow = H - 1 - rIdx;
+    for (let col = 0; col < rowArr.length; col++) {
+      const t = mapData.tiles[rowArr[col]];
+      if (t) out.set(col + ',' + gameRow, { tileKey: t.tileKey || '', buildableType: t.buildableType || 'NONE' });
+    }
+  }
+  return out;
+}
+
 function simulatePlaybook(playbook, options) {
   const t0 = now();
   const opts = options || {};
@@ -1345,14 +1505,35 @@ function simulatePlaybook(playbook, options) {
   for (const w of (objectives.controlWindows || [])) if (Number.isFinite(w.endFrame)) horizon = Math.max(horizon, w.endFrame);
   const maxFrames = Math.min(C.DEFAULT_MAX_FRAMES, Math.max(1, Math.round(num(opts.maxFrames, num(pb.maxFrames, Math.max(FPS * 30, horizon + 30 * FPS))))));
 
+  const dpFloor = units.reduce((m, u) => Math.min(m, u.ext.dpFloor || 0), 0);
+  const tileMap = buildTileMap(stage.mapData);
+  const envPrintCfg = stage.envPrint && stage.envPrint.periodSec > 0
+    ? {
+      nextFrame: Math.max(1, Math.round(num(stage.envPrint.firstSec, stage.envPrint.periodSec) * FPS)),
+      periodFrames: Math.max(1, Math.round(num(stage.envPrint.periodSec, 38) * FPS)),
+      enemyDmg: Math.max(0, num(stage.envPrint.enemyDmg, 3000)),
+      reducedEnemies: stage.envPrint.reducedEnemies || null,
+      count: 0,
+    }
+    : null;
+
   const S = {
     f: 0,
     dp: stage.initialCost,
+    dpFloor,
+    deployExtraCost: Math.max(0, num(stage.deployExtraCost, 0)),
+    squadLimit: stage.squadLimit != null ? Math.max(0, Math.trunc(Number(stage.squadLimit))) : 0,
+    deployLimit: stage.deployLimit != null ? Math.max(0, Math.trunc(Number(stage.deployLimit))) : 0,
+    inkTileSpMul: stage.inkTileSpMul != null ? Number(stage.inkTileSpMul) : 1,
+    nextDeployDiscount: 0,
+    tileMap,
+    envPrint: envPrintCfg,
     acc: 0,
     maxCost: stage.maxCost,
     dpMilli: stage.dpMilliPerSec,
     forbidden: new Set((stage.forbiddenTiles || []).map((t) => t[0] + ',' + t[1])),
     units,
+    palsyUnits: units.filter((u) => u.ext.palsyElementalScale > 0 || u.ext.skillOnAllySkillPalsy > 0),
     unitById: new Map(units.map((u) => [u.id, u])),
     enemies,
     enemyById: new Map(enemies.map((e) => [e.id, e])),
@@ -1393,6 +1574,12 @@ function simulatePlaybook(playbook, options) {
     if (a.action === 'skill' && a.unit) a.unit.pendingSkillCount++;
   }
   S.dpCurve.push({ frame: 0, dp: stage.initialCost });
+  if (S.squadLimit > 0) {
+    const nonTokenSquad = units.filter((u) => !u.isToken).length;
+    if (nonTokenSquad > S.squadLimit) {
+      violate(S, { type: 'SQUAD_LIMIT_EXCEEDED', detail: `squad size ${nonTokenSquad} exceeds limit ${S.squadLimit}` });
+    }
+  }
   const tracker = new P.ControlGapTracker(objectives.controlWindows || []);
   tracker.bindEnemies(S.enemyById);
   const hasWindows = tracker.windows.length > 0;

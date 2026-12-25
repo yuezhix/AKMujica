@@ -348,6 +348,13 @@ function applySanctuary(damage, sanctuary) {
   return damage * (1 - clamp(Number(sanctuary || 0), 0, 1));
 }
 
+/** Normalize a 0..1 fraction OR 0..100 Arknights percentage resistance cleanly to [0, 1]. */
+function normResistanceRate(v) {
+  const n = Number(v || 0);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return clamp(n > 1 ? n / 100 : n, 0, 1);
+}
+
 /** Compute one hit on an enemy runtime given final attacker atk and damage type. */
 function computeHitDamage(atk, damageType, enemy, f, opts) {
   const o = opts || {};
@@ -372,15 +379,19 @@ function computeHitDamage(atk, damageType, enemy, f, opts) {
   if (t === 'PHYSICAL') {
     const corr = enemy.impair && enemy.impair.until > f && enemy.impair.element === 'CORROSION' ? ELEMENT_EFFECTS.CORROSION.defShredPct : 0;
     dmg = physicalDamage(atk, a.def, { defShredFlat: defFlat, defShredPct: clamp(defPct + corr, 0, 1) });
+    if (a.physicalDmgTakenMul != null) dmg *= Math.max(0.05, Number(a.physicalDmgTakenMul));
   } else if (t === 'ARTS' || t === 'MAGIC' || t === 'MAGICAL') {
     if (enemy.resShredUntil != null && enemy.resShredUntil > f) resFlat += Number(enemy.resShredFlat || 0);
     dmg = artsDamage(atk, a.magicResistance, { flatShred: resFlat, pctShred: resPct });
+    if (a.artsDmgTakenMul != null) dmg *= Math.max(0.05, Number(a.artsDmgTakenMul));
+  } else if (t === 'ELEMENT' || t === 'ELEMENTAL') {
+    dmg = atk * (1 - normResistanceRate(a.epDamageResistance));
   } else if (t === 'TRUE' || t === 'REAL') {
     dmg = atk;
   } else {
     dmg = 0;
   }
-  if (fragile > 0 && t !== 'TRUE' && t !== 'REAL') dmg *= (1 + fragile);
+  if (fragile > 0 && t !== 'TRUE' && t !== 'REAL' && t !== 'ELEMENT' && t !== 'ELEMENTAL') dmg *= (1 + fragile);
   if (dmgAmp > 0) dmg *= (1 + dmgAmp);
   if (o.damageScale) dmg *= o.damageScale;
   return dmg;
@@ -581,7 +592,7 @@ function applyElementBuildup(enemy, element, rawAmount, f) {
   if (!enemy.alive || enemy.pendingPhase != null || !(rawAmount > 0)) return out;
   if (enemy.impair && enemy.impair.until > f && enemy.impair.element === el) return out; // bar locked during impairment
   const a = enemy.attrs || {};
-  const amount = rawAmount * (1 - clamp(Number(a.epResistance || 0), 0, 1));
+  const amount = rawAmount * (1 - normResistanceRate(a.epResistance));
   if (!enemy.ep) enemy.ep = {};
   enemy.ep[el] = (enemy.ep[el] || 0) + amount;
   out.added = amount;
@@ -589,7 +600,7 @@ function applyElementBuildup(enemy, element, rawAmount, f) {
   if (enemy.ep[el] >= threshold - 1e-9) {
     enemy.ep[el] = 0;
     const eff = ELEMENT_EFFECTS[el] || { burstDamage: 0, impairFrames: 10 * FPS };
-    const epDmgRes = clamp(Number(a.epDamageResistance || 0), 0, 1);
+    const epDmgRes = normResistanceRate(a.epDamageResistance);
     enemy.impair = { element: el, start: f, until: f + eff.impairFrames, dotPerSec: (eff.dotPerSec || 0) * (1 - epDmgRes) };
     out.burst = true;
     out.burstDamage = (eff.burstDamage || 0) * (1 - epDmgRes);

@@ -21,7 +21,7 @@ const roster = require('../roster');
 const io = require('../io');
 
 const SERVER_NAME = 'mujica-cc-studio';
-const SERVER_VERSION = '1.0.0';
+const SERVER_VERSION = '1.0.3';
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const LATEST_PROTOCOL_VERSION = SUPPORTED_PROTOCOL_VERSIONS[0];
 

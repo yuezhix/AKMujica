@@ -252,19 +252,27 @@ const BUILTIN_CARDS = [
   {
     presetId: 'char_479_sleach', charId: 'char_479_sleach', nameZh: '琴柳', profession: 'PIONEER', subProfessionId: 'bearer', rarity: 6, position: 'MELEE',
     factions: { nationId: 'victoria', groupId: null, teamId: null },
-    tags: ['dp', 'vanguard', 'flagbearer', 'stun'],
+    tags: ['dp', 'vanguard', 'flagbearer', 'stun', 'fragile', 'aura-aspd'],
     base: { maxHp: 1835, atk: 546, def: 367, magicResistance: 0, cost: 12, blockCnt: 1, baseAttackTime: 1.3, respawnTime: 70 },
     trustBonus: { atk: 40, def: 40 },
     potentials: pots([{ cost: -1 }, { respawnTime: -4 }, { atk: 25 }, { talentUp: 1 }, { cost: -1 }]),
-    combat: { rangeTiles: 1, damageType: 'PHYSICAL', windupFrames: 8 },
-    requiresNotImmune: ['stun'],
+    combat: {
+      rangeTiles: 1, damageType: 'PHYSICAL', windupFrames: 8, nextDeployCostDelta: -2,
+      auras: [{ kind: 'ALLY_ASPD', value: 14 }]
+    },
+    requiresNotImmune: [],
     defaultSkillIndex: 2,
     skills: {
       2: { skillId: 'skchr_sleach_2', name: '信仰传承', spType: T, skillType: 'MANUAL', spInit: 15, spCost: 29, durationSec: 15, maxChargeTime: 1,
         blackboard: { def: 0.5, value: 20, 'sleach_s_2[cost].interval': 0.75 }, mods: { noAttack: true }, effects: [{ primitive: 'DP_GAIN', total: 20, overSec: 15, on: 'activate' }] },
       3: { skillId: 'skchr_sleach_3', name: '光辉旗帜', spType: T, skillType: 'MANUAL', spInit: 7, spCost: 20, durationSec: 10, maxChargeTime: 1,
-        blackboard: { atk_scale: 3, stun: 3.5, cost: 10 }, mods: { noAttack: true },
-        effects: [{ primitive: 'DAMAGE_HIT', atkScale: 3, maxTargets: 6, radius: 1.5, stunSec: 3.5, on: 'activate' }] }
+        blackboard: { atk_scale: 3, stun: 3.5, cost: 10, 'debuff.damage_scale': 0.3 }, mods: { noAttack: true, rangeTiles: 2.0 },
+        effects: [
+          { primitive: 'DP_GAIN', amount: 10, on: 'activate' },
+          { primitive: 'DAMAGE_HIT', atkScale: 3, maxTargets: 6, radius: 2.0, stunSec: 3.5, on: 'activate' },
+          { primitive: 'CONTROL_SPAN', side: 'enemy', status: 'sluggish', durationSec: 6, radius: 2.0, on: 'activate' },
+          { primitive: 'DEBUFF_SHRED', fragile: 0.3, durationSec: 10, maxTargets: 6, radius: 2.0, on: 'activate' }
+        ] }
     }
   },
   {
@@ -369,6 +377,140 @@ const BUILTIN_CARDS = [
         effects: [{ primitive: 'CONTROL_SPAN', side: 'enemy', status: 'root', durationSec: 3.5, on: 'strike' }] },
       3: { skillId: 'skchr_doroth_3', name: '高速共振排障', spType: T, skillType: 'AUTO', spInit: 0, spCost: 12, durationSec: -1, maxChargeTime: 1, isPowerStrike: true, blackboard: { atk_scale: 3.5, sluggish: 5 }, mods: { atkScale: 3.5 },
         effects: [{ primitive: 'CONTROL_SPAN', side: 'enemy', status: 'sluggish', durationSec: 5, on: 'strike' }] }
+    }
+  },
+  {
+    presetId: 'char_4228_closur', charId: 'char_4228_closur', nameZh: '可露希尔', profession: 'PIONEER', subProfessionId: 'tactician', rarity: 6, position: 'RANGED',
+    factions: { nationId: 'rhodes', groupId: null, teamId: null },
+    tags: ['dp', 'vanguard', 'tactician', 'dp-overdraft', 'slow', 'cc5'],
+    base: { maxHp: 1762, atk: 480, def: 131, magicResistance: 0, cost: 15, blockCnt: 1, baseAttackTime: 1.0, respawnTime: 70 },
+    trustBonus: { atk: 60, def: 20 },
+    potentials: pots([{ cost: -1 }, { talentUp: 2 }, { atk: 25 }, { attackSpeed: 8 }, { cost: -1 }]),
+    combat: { rangeTiles: 3.16, damageType: 'PHYSICAL', windupFrames: 10, dpFloor: -5 },
+    requiresNotImmune: [],
+    defaultSkillIndex: 2,
+    skills: {
+      1: { skillId: 'skchr_closur_1', name: '递归策略', spType: T, skillType: 'MANUAL', spInit: 1, spCost: 8, durationSec: 8, maxChargeTime: 1,
+        blackboard: { cost: 3 }, mods: {}, effects: [{ primitive: 'DP_GAIN', total: 6, overSec: 8, on: 'activate' }] },
+      2: { skillId: 'skchr_closur_2', name: '模型扩展', spType: T, skillType: 'MANUAL', spInit: 34, spCost: 40, durationSec: 30, maxChargeTime: 1,
+        blackboard: { cost: 10, cost_period: 15, cost_return: 0.4, atk: 0.8, 'attack@max_target': 2 },
+        mods: { atkPct: 0.8, maxTargets: 2 },
+        effects: [
+          { primitive: 'DP_GAIN', amount: 10, on: 'activate' },
+          { primitive: 'DP_GAIN', total: 15, overSec: 30, on: 'activate' }
+        ] },
+      3: { skillId: 'skchr_closur_3', name: 'Q.E.D.', spType: T, skillType: 'MANUAL', spInit: 23, spCost: 30, durationSec: 30, maxChargeTime: 1,
+        blackboard: { 'attack@atk_scale': 2.5, base_attack_time: -0.5, cost_period: 18, 'attack@slow_down_max': 0.6 },
+        mods: { atkScale: 2.5, batDelta: -0.5, maxTargets: 5 },
+        effects: [
+          { primitive: 'DP_GAIN', total: 18, overSec: 30, on: 'activate' },
+          { primitive: 'CONTROL_SPAN', side: 'enemy', status: 'sluggish', durationSec: 3, on: 'hit' }
+        ] }
+    }
+  },
+  {
+    presetId: 'char_249_mlyss', charId: 'char_249_mlyss', nameZh: '缪尔赛思', profession: 'PIONEER', subProfessionId: 'tactician', rarity: 6, position: 'RANGED',
+    factions: { nationId: 'columbia', groupId: 'rhine', teamId: null },
+    tags: ['dp', 'vanguard', 'tactician', 'rhine', 'root', 'clone', 'cc5'],
+    base: { maxHp: 1813, atk: 497, def: 117, magicResistance: 0, cost: 15, blockCnt: 1, baseAttackTime: 1.0, respawnTime: 70 },
+    trustBonus: { atk: 40, def: 40 },
+    potentials: pots([{ cost: -1 }, { respawnTime: -4 }, { atk: 25 }, { talentUp: 2 }, { cost: -1 }]),
+    combat: { rangeTiles: 3.16, damageType: 'PHYSICAL', windupFrames: 10, selfCostDelta: -5 },
+    requiresNotImmune: [],
+    defaultSkillIndex: 3,
+    skills: {
+      1: { skillId: 'skchr_mlyss_1', name: '渐进性润化', spType: T, skillType: 'MANUAL', spInit: 8, spCost: 28, durationSec: 15, maxChargeTime: 1,
+        blackboard: { fake_cost: 15, atk: 0.5, attack_speed: 35 }, mods: { atkPct: 0.5, aspd: 35 },
+        effects: [{ primitive: 'DP_GAIN', total: 15, overSec: 15, on: 'activate' }] },
+      2: { skillId: 'skchr_mlyss_2', name: '生态耦合', spType: T, skillType: 'MANUAL', spInit: 18, spCost: 35, durationSec: 15, maxChargeTime: 1,
+        blackboard: { cost: 15, atk: 0.5 }, mods: { atkPct: 0.5, maxTargets: 2 },
+        effects: [{ primitive: 'DP_GAIN', amount: 15, on: 'activate' }] },
+      3: { skillId: 'skchr_mlyss_3', name: '浅层非熵适应', spType: T, skillType: 'MANUAL', spInit: 18, spCost: 35, durationSec: 15, maxChargeTime: 1,
+        blackboard: { cost: 15, atk: 0.5, 'mlyss_s_3[unmoveable].duration': 1.5 }, mods: { atkPct: 0.5, maxTargets: 2 },
+        effects: [
+          { primitive: 'DP_GAIN', amount: 15, on: 'activate' },
+          { primitive: 'CONTROL_SPAN', side: 'enemy', status: 'root', durationSec: 1.5, on: 'hit' }
+        ] }
+    }
+  },
+  {
+    presetId: 'char_4204_mantra', charId: 'char_4204_mantra', nameZh: '真言', profession: 'CASTER', subProfessionId: 'primcaster', rarity: 6, position: 'RANGED',
+    factions: { nationId: 'rhodes', groupId: 'elite', teamId: null },
+    tags: ['element:nervous', 'palsy', 'element-burst', 'stealth-reveal', 'cc5'],
+    base: { maxHp: 1428, atk: 695, def: 130, magicResistance: 15, cost: 21, blockCnt: 1, baseAttackTime: 1.6, respawnTime: 70 },
+    trustBonus: { maxHp: 180, atk: 60 },
+    potentials: pots([{ cost: -1 }, { respawnTime: -6 }, { atk: 31 }, { talentUp: 1 }, { cost: -1 }]),
+    combat: {
+      rangeTiles: 3.0, damageType: 'ARTS', windupFrames: 12,
+      elementOnHit: { element: 'NERVOUS', atkRatio: 0.25 },
+      palsyElementalScale: 1.55
+    },
+    requiresNotImmune: [],
+    defaultSkillIndex: 3,
+    skills: {
+      1: { skillId: 'skchr_mantra_1', name: '共鸣溃缩', spType: A, skillType: 'AUTO', spInit: 0, spCost: 2, durationSec: -1, maxChargeTime: 1, isPowerStrike: true,
+        blackboard: { atk_scale: 3.25, ep_damage_ratio: 0.3 }, mods: { atkScale: 3.25 },
+        effects: [{ primitive: 'ELEMENT_BUILDUP', element: 'NERVOUS', atkRatio: 0.3, on: 'strike' }] },
+      2: { skillId: 'skchr_mantra_2', name: '意识联协', spType: T, skillType: 'MANUAL', spInit: 18, spCost: 25, durationSec: 25, maxChargeTime: 1,
+        blackboard: { 'attack@atk_scale': 2.4, 'attack@ep_damage_ratio': 0.18 }, mods: { atkScale: 2.4, maxTargets: 3 },
+        effects: [{ primitive: 'ELEMENT_BUILDUP', element: 'NERVOUS', atkRatio: 0.18, on: 'hit' }] },
+      3: { skillId: 'skchr_mantra_3', name: '无言为真', spType: T, skillType: 'MANUAL', spInit: 31, spCost: 40, durationSec: 40, maxChargeTime: 1,
+        blackboard: { atk: 2.75, 'attack@max_target': 2, atk_scale: 1.85, max_target: 2, per_active: 2, max_trigger_cnt: 3 },
+        mods: { atkPct: 2.75, maxTargets: 2, rangeTiles: 3.61, palsyElementalScale: 1.85, palsyChainTargets: 1, onAllySkillPalsy: 2 },
+        effects: [
+          { primitive: 'STEALTH_REVEAL', radius: 3.61, durationSec: 40, on: 'activate' },
+          { primitive: 'CONTROL_SPAN', side: 'enemy', status: 'palsy', durationSec: 1.5, on: 'hit' }
+        ] }
+    }
+  },
+  {
+    presetId: 'char_2027_wang', charId: 'char_2027_wang', nameZh: '望', profession: 'SPECIAL', subProfessionId: 'traper', rarity: 6, position: 'RANGED',
+    factions: { nationId: 'yan', groupId: 'sui', teamId: null },
+    tags: ['trap', 'ammo', 'arts', 'res-shred', 'sui', 'cc5'],
+    base: { maxHp: 1480, atk: 589, def: 174, magicResistance: 0, cost: 12, blockCnt: 1, baseAttackTime: 0.85, respawnTime: 70 },
+    trustBonus: { atk: 80 },
+    potentials: pots([{ cost: -1 }, { talentUp: 1 }, { atk: 27 }, { talentUp: 2 }, { cost: -1 }]),
+    combat: { rangeTiles: 3.16, damageType: 'ARTS', windupFrames: 10, passiveResShredFlat: 13 },
+    requiresNotImmune: [],
+    defaultSkillIndex: 3,
+    skills: {
+      1: { skillId: 'skchr_wang_1', name: '取势', spType: T, skillType: 'MANUAL', spInit: 0, spCost: 16, durationSec: -1, maxChargeTime: 1,
+        blackboard: { 'attack@atk_scale': 1.35, 'attack@sluggish': 6.5 }, mods: { atkScale: 1.35 },
+        effects: [{ primitive: 'CONTROL_SPAN', side: 'enemy', status: 'sluggish', durationSec: 6.5, on: 'hit' }] },
+      2: { skillId: 'skchr_wang_2', name: '连星', spType: T, skillType: 'MANUAL', spInit: 0, spCost: 15, durationSec: -1, maxChargeTime: 1,
+        blackboard: { 'attack@atk_scale': 5.8 }, mods: { atkScale: 5.8 }, effects: [] },
+      3: { skillId: 'skchr_wang_3', name: '天下劫', spType: T, skillType: 'MANUAL', spInit: 38, spCost: 50, durationSec: -1, maxChargeTime: 1, ammo: 20, manualCancel: true,
+        blackboard: { cnt: 8, trigger_time: 20, atk_scale: 3.8 },
+        mods: { atkScale: 5.4, maxTargets: 3, rangeTiles: 4.47, resShredFlat: 46, batOverride: 1.2 },
+        effects: [
+          { primitive: 'AMMO_COUNT', ammo: 20, manualCancel: true, on: 'activate' },
+          { primitive: 'DEBUFF_SHRED', resShredFlat: 13, durationSec: 5, on: 'hit' }
+        ] }
+    }
+  },
+  {
+    presetId: 'char_4179_monstr', charId: 'char_4179_monstr', nameZh: 'Mon3tr', profession: 'MEDIC', subProfessionId: 'chainhealer', rarity: 6, position: 'RANGED',
+    factions: { nationId: 'rhodes', groupId: null, teamId: null },
+    tags: ['medic', 'true-damage', 'reconstructor', 'aura-atk', 'aura-aspd', 'cc5'],
+    base: { maxHp: 1735, atk: 528, def: 221, magicResistance: 0, cost: 18, blockCnt: 1, baseAttackTime: 2.85, respawnTime: 70 },
+    trustBonus: { maxHp: 500, atk: 30 },
+    potentials: pots([{ cost: -1 }, { talentUp: 1 }, { atk: 25 }, { cost: -1 }, { talentUp: 2 }]),
+    combat: {
+      rangeTiles: 2.24, damageType: 'TRUE', attackMode: 'SKILL_ONLY', windupFrames: 11,
+      chargesSpOnHeal: true,
+      auras: [{ kind: 'ALLY_ATK', value: 0.25 }, { kind: 'ALLY_ASPD', value: 24 }]
+    },
+    requiresNotImmune: [],
+    defaultSkillIndex: 3,
+    skills: {
+      1: { skillId: 'skchr_monstr_1', name: '策略：超压链接', spType: A, skillType: 'AUTO', spInit: 0, spCost: 2, durationSec: -1, maxChargeTime: 1, isPowerStrike: true,
+        blackboard: { heal_scale: 2 }, mods: {}, effects: [{ primitive: 'HEAL_SHIELD', healScale: 2, on: 'strike' }] },
+      2: { skillId: 'skchr_monstr_2', name: '策略：超负荷', spType: A, skillType: 'MANUAL', spInit: 13, spCost: 15, durationSec: 30, maxChargeTime: 1,
+        blackboard: { talent_scale: 2.8 }, mods: {}, effects: [] },
+      3: { skillId: 'skchr_monstr_3', name: '策略：熔毁', spType: A, skillType: 'MANUAL', spInit: 11, spCost: 15, durationSec: 25, maxChargeTime: 1,
+        blackboard: { atk: 3.3, base_attack_time: -1.5, block_cnt: 2, max_hp: 5000, 'attack@heal_scale': 0.5 },
+        mods: { atkPct: 3.3, batDelta: -1.5, blockDelta: 2, meleeBlock: true, maxTargets: 3, damageType: 'TRUE', rangeTiles: 2.5 },
+        effects: [{ primitive: 'HEAL_SHIELD', healScale: 0.5, on: 'hit' }] }
     }
   }
 ];

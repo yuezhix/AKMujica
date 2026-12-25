@@ -15,10 +15,14 @@ const REQUIRED_18 = [
   'char_1029_yato2', 'char_003_kalts', 'char_4048_doroth'
 ];
 
+const REQUIRED_CC5 = [
+  'char_4228_closur', 'char_249_mlyss', 'char_4204_mantra', 'char_2027_wang', 'char_4179_monstr'
+];
+
 describe('presets', () => {
-  it('ships all 18 required high-frequency operator preset cards with valid editable JSON schemas', () => {
-    assert.equal(presets.BUILTIN_PRESET_IDS.length, 18);
-    for (const id of REQUIRED_18) {
+  it('ships all required high-frequency operator preset cards (incl. CC#5) with valid editable JSON schemas', () => {
+    assert.ok(presets.BUILTIN_PRESET_IDS.length >= REQUIRED_18.length + REQUIRED_CC5.length);
+    for (const id of [...REQUIRED_18, ...REQUIRED_CC5]) {
       const card = presets.getPreset(id);
       assert.ok(card, `missing preset ${id}`);
       const v = presets.validatePresetCard(card);

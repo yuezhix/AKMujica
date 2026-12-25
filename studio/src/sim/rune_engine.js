@@ -42,6 +42,20 @@ function attrKey(k) { return ATTR_KEY_MAP[k] || snakeToCamel(k); }
 
 const FILTER_KEYS = new Set(['enemy', 'enemies', 'enemy_level_type', 'char', 'chars', 'skill', 'talent']);
 
+const ABNORMAL_IMMUNITY_MAP = {
+  stun: 'stun', stun_immune: 'stun',
+  frozen: 'frozen', frozen_immune: 'frozen', cold: 'frozen', cold_immune: 'frozen',
+  sleep: 'sleep', sleeping: 'sleep', sleep_immune: 'sleep',
+  attract: 'attract', attracted: 'attract', attracted_immune: 'attract',
+  sluggish: 'sluggish', sluggish_immune: 'sluggish',
+  root: 'root', unmovable: 'root', unmovable_immune: 'root', ground_bound: 'root',
+  silence: 'silence', silence_immune: 'silence',
+  levitate: 'levitate', levitate_immune: 'levitate',
+  feared: 'tremble', feared_immune: 'tremble', tremble: 'tremble',
+  palsy: 'palsy', palsy_immune: 'palsy',
+  teleport: 'teleport', teleport_immune: 'teleport',
+};
+
 /** Unwrap crisis_v2 packed runes (`packedRune.runes` / `runes`) alongside plain level runes. */
 function flattenRunes(activeRunes) {
   const list = Array.isArray(activeRunes) ? activeRunes : [];
@@ -162,8 +176,12 @@ function applyRunesToEnemy(enemy, activeRunes) {
   const runes = flattenRunes(activeRunes);
   const base = enemy.attributes ? Object.assign({}, enemy.attributes) : {};
   const adds = {}, muls = {}, addMuls = {};
+  const immunities = Object.assign({}, enemy.immunities || {});
   const talentBlackboard = deepClone(enemy.talentBlackboard || {}) || {};
   const skillBlackboard = deepClone(enemy.skillBlackboard || {}) || {};
+  let physReduce = 0, physAmp = 1;
+  let artsReduce = 0, artsAmp = 1;
+  let rangeRadiusMul = 1;
   const applied = [];
   for (const rune of runes) {
     if (!rune || !rune.key) continue;
@@ -178,6 +196,34 @@ function applyRunesToEnemy(enemy, activeRunes) {
       applied.push(key);
     } else if (key === 'enemy_attribute_add') {
       for (const e of entries) { if (FILTER_KEYS.has(e.key)) continue; const k = attrKey(e.key); adds[k] = (adds[k] || 0) + e.value; }
+      applied.push(key);
+    } else if (key === 'enemy_dmg_taken_mul') {
+      // Crisis Contract 硬化/干扰:同类效果叠加 (-25% + -35% = -60% => x0.40)
+      for (const e of entries) {
+        if (FILTER_KEYS.has(e.key)) continue;
+        const ek = String(e.key || '').toLowerCase();
+        if (ek === 'physical' || ek === 'phys') {
+          if (e.value > 0 && e.value < 1) physReduce += (1 - e.value);
+          else if (e.value >= 1) physAmp *= e.value;
+        } else if (ek === 'arts' || ek === 'magic' || ek === 'magical') {
+          if (e.value > 0 && e.value < 1) artsReduce += (1 - e.value);
+          else if (e.value >= 1) artsAmp *= e.value;
+        }
+      }
+      applied.push(key);
+    } else if (key === 'enemy_abnormal_immune' || key === 'enemy_immunity_add') {
+      for (const e of entries) {
+        if (FILTER_KEYS.has(e.key)) continue;
+        const mapped = ABNORMAL_IMMUNITY_MAP[String(e.key || '').toLowerCase()];
+        if (mapped && e.value > 0) {
+          immunities[mapped] = true;
+          immunities[mapped + 'Immune'] = true;
+        }
+      }
+      applied.push(key);
+    } else if (key === 'enemy_attackradius_mul') {
+      const v = firstNumeric(entries, ['scale', 'value']);
+      if (v != null && v > 0) rangeRadiusMul *= v;
       applied.push(key);
     } else if (key === 'enemy_talent_blackb_mul') {
       for (const e of entries) { if (FILTER_KEYS.has(e.key)) continue; scaleBlackboard(talentBlackboard, e.key, e.value); }
@@ -199,7 +245,18 @@ function applyRunesToEnemy(enemy, activeRunes) {
     const b0 = Number(base[k] || 0);
     attributes[k] = (b0 + (adds[k] || 0)) * (1 + (addMuls[k] || 0)) * (muls[k] == null ? 1 : muls[k]);
   }
-  return Object.assign({}, enemy, { attributes, talentBlackboard, skillBlackboard, appliedRunes: applied });
+  if (physReduce > 0 || physAmp !== 1) {
+    const baseMul = attributes.physicalDmgTakenMul != null ? Number(attributes.physicalDmgTakenMul) : 1;
+    attributes.physicalDmgTakenMul = baseMul * Math.max(0.05, 1 - Math.min(0.95, physReduce)) * physAmp;
+  }
+  if (artsReduce > 0 || artsAmp !== 1) {
+    const baseMul = attributes.artsDmgTakenMul != null ? Number(attributes.artsDmgTakenMul) : 1;
+    attributes.artsDmgTakenMul = baseMul * Math.max(0.05, 1 - Math.min(0.95, artsReduce)) * artsAmp;
+  }
+  if (rangeRadiusMul !== 1 && attributes.rangeRadius != null) {
+    attributes.rangeRadius = Number(attributes.rangeRadius) * rangeRadiusMul;
+  }
+  return Object.assign({}, enemy, { attributes, immunities, talentBlackboard, skillBlackboard, appliedRunes: applied });
 }
 
 // ---------------------------------------------------------------------------
@@ -320,6 +377,14 @@ function applyRunesToStage(stage, activeRunes) {
   let initialCost = Number(s.initialCost != null ? s.initialCost : (options.initialCost != null ? options.initialCost : 10));
   const forbiddenTiles = (s.forbiddenTiles || []).map((t) => [t[0], t[1]]);
   let recoveryMul = 1;
+  let deployExtraCost = Number(s.deployExtraCost || 0) || 0;
+  let squadLimit = s.squadLimit != null ? Number(s.squadLimit) : null;
+  let deployLimit = s.deployLimit != null ? Number(s.deployLimit) : null;
+  let inkTileSpMul = s.inkTileSpMul != null ? Number(s.inkTileSpMul) : 1;
+  let inkTilePrintStunSec = Number(s.inkTilePrintStunSec || 0) || 0;
+  let pioneerBleedDps = Number(s.pioneerBleedDps || 0) || 0;
+  let bingSummonBonus = Number(s.bingSummonBonus || 0) || 0;
+  const enabledHiddenGroups = new Set(Array.isArray(s.enabledHiddenGroups) ? s.enabledHiddenGroups : []);
   const applied = [], unhandled = [];
   for (const rune of runes) {
     if (!rune || !rune.key) continue;
@@ -344,6 +409,39 @@ function applyRunesToStage(stage, activeRunes) {
         if (v != null) initialCost += v;
         applied.push(rune.key); break;
       }
+      case 'env_deploy_extra_cost': {
+        const v = firstNumeric(entries, ['value', 'cost']);
+        if (v != null && v > 0) deployExtraCost += v;
+        applied.push(rune.key); break;
+      }
+      case 'global_squad_num':
+      case 'global_squad_num_limit': {
+        const v = firstNumeric(entries, ['value']);
+        if (v != null && v > 0) squadLimit = squadLimit == null ? v : Math.min(squadLimit, v);
+        applied.push(rune.key); break;
+      }
+      case 'global_pchar_num': {
+        const v = firstNumeric(entries, ['value']);
+        if (v != null && v > 0) deployLimit = deployLimit == null ? v : Math.min(deployLimit, v);
+        applied.push(rune.key); break;
+      }
+      case 'global_lifepoint': {
+        applied.push(rune.key); break;
+      }
+      case 'level_hidden_group_enable': {
+        const ke = entries.find((e) => e.key === 'key' && e.valueStr);
+        if (ke) enabledHiddenGroups.add(ke.valueStr.trim());
+        applied.push(rune.key); break;
+      }
+      case 'env_gbuff_new_with_verify': {
+        for (const e of entries) {
+          if (e.key === 'sp_mul' && e.value > 0) inkTileSpMul *= e.value;
+          else if (e.key === 'stun_sec' && e.value > 0) inkTilePrintStunSec = Math.max(inkTilePrintStunSec, e.value);
+          else if (e.key === 'pioneer_bleed' && e.value > 0) pioneerBleedDps += e.value;
+          else if (e.key === 'camp_tile_summon_cnt' && e.value > 0) bingSummonBonus += e.value;
+        }
+        applied.push(rune.key); break;
+      }
       default:
         if (!/^(enemy_|char_|ebuff_)/.test(rune.key)) unhandled.push(rune.key);
     }
@@ -358,6 +456,14 @@ function applyRunesToStage(stage, activeRunes) {
     maxCost,
     initialCost,
     forbiddenTiles,
+    deployExtraCost,
+    squadLimit,
+    deployLimit,
+    inkTileSpMul,
+    inkTilePrintStunSec,
+    pioneerBleedDps,
+    bingSummonBonus,
+    enabledHiddenGroups: Array.from(enabledHiddenGroups),
     runes,
     appliedRunes: applied,
     unhandledRunes: unhandled

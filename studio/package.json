@@ -1,6 +1,6 @@
 {
   "name": "mujica-cc-studio",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "private": true,
   "type": "commonjs",
   "description": "Mujica 危机合约一体化战术工作台 — 离线去敏全量数据库、30 FPS 前向推轴、双层压配探底、50号真实全队仿真筛号与 MuMu 12 原生悬浮窗",
@@ -9,7 +9,7 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/sim/*.test.js tests/roster/*.test.js tests/runtime/*.test.js tests/integration/*.test.js",
+    "test": "node --test tests/sim/*.test.js tests/roster/*.test.js tests/runtime/*.test.js tests/integration/*.test.js tests/mcp/*.test.js",
     "test:electron-node": "node scripts/run-electron-tests.cjs",
     "pack": "electron-builder --win --dir -c.electronDist=node_modules/electron/dist"
   },

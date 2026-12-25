@@ -101,7 +101,7 @@ function buildDimmo64Runes() {
     { id: 'g_tjgdlb_hidden_1', bag: '重压', bagBonus: 5, dim: '技巧', cat: 'enemy', score: 10, title: '拔山：叠嶂', shortLabel: '拔山加怪', desc: '战斗中出现额外的<拔山>', runes: [{ key: 'level_hidden_group_enable', blackboard: [{ key: 'key', value: 0, valueStr: 'bashan' }] }] },
     { id: 'g_tjgdlb_atkhp_1', bag: '重压', bagBonus: 5, dim: '技巧', cat: 'hp', score: 20, title: '拔山：盖世', shortLabel: '拔山攻血', desc: '<拔山>的攻击力+90%，最大生命值+70%', runes: [{ key: 'enemy_attribute_additive_mul', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10166_tjgdlb' }, { key: 'atk', value: 0.9 }, { key: 'max_hp', value: 0.7 }] }] },
     { id: 'g_tjgdlb_tankreduce_1', bag: '重压', bagBonus: 5, dim: '技巧', cat: 'def', score: 10, title: '拔山：重器', shortLabel: '拔山重器', desc: '<拔山>的防御力+50%，法术抗性+25，受到拓印的伤害降低至20%', runes: [{ key: 'enemy_attribute_additive_mul', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10166_tjgdlb' }, { key: 'def', value: 0.5 }] }, { key: 'enemy_attribute_add', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10166_tjgdlb' }, { key: 'magic_resistance', value: 25 }] }] },
-    { id: 'g_tjgdlb_immune_1', bag: '重压', bagBonus: 5, dim: '技巧', cat: 'enemy', score: 10, title: '拔山：巍然', shortLabel: '拔山免控', desc: '<拔山>获得晕眩、冰冻、沉睡、诱导抗性，且重量+2', runes: [{ key: 'enemy_attribute_add', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10166_tjgdlb' }, { key: 'mass_level', value: 2 }] }] },
+    { id: 'g_tjgdlb_immune_1', bag: '重压', bagBonus: 5, dim: '技巧', cat: 'enemy', score: 10, title: '拔山：巍然', shortLabel: '拔山免控', desc: '<拔山>获得晕眩、冰冻、沉睡、诱导抗性，且重量+2', runes: [{ key: 'enemy_attribute_add', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10166_tjgdlb' }, { key: 'mass_level', value: 2 }] }, { key: 'enemy_abnormal_immune', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10166_tjgdlb' }, { key: 'stun', value: 1 }, { key: 'frozen', value: 1 }, { key: 'sleep', value: 1 }, { key: 'attract', value: 1 }] }] },
 
     // ==================== BAG 5: 金戈寒兵 (+5) — 4 runes, 50 + 5 = 55 ====================
     { id: 'g_tjgxb_atkdef_1', bag: '金戈寒兵', bagBonus: 5, dim: '技巧', cat: 'atk', score: 20, title: '操戈：迎战', shortLabel: '操戈攻防', desc: '<操戈>的攻击力+100%，防御力+100%', runes: [{ key: 'enemy_attribute_additive_mul', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10164_tjgxb' }, { key: 'atk', value: 1.0 }, { key: 'def', value: 1.0 }] }] },
@@ -126,7 +126,7 @@ function buildDimmo64Runes() {
     { id: 'g_tsz_defres_1', bag: '猖獗', bagBonus: 10, dim: '技巧', cat: 'def', score: 10, title: '云中墨贼·蚀：黑罩衣', shortLabel: '墨贼双抗', desc: '<云中墨贼·蚀>防御力+70%，法术抗性+50', runes: [{ key: 'enemy_attribute_additive_mul', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10169_tjgtsz_2' }, { key: 'def', value: 0.7 }] }, { key: 'enemy_attribute_add', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10169_tjgtsz_2' }, { key: 'magic_resistance', value: 50 }] }] },
     { id: 'g_tsz_atk_1', bag: '猖獗', bagBonus: 10, dim: '技巧', cat: 'atk', score: 20, title: '云中墨贼·蚀：夺神刺', shortLabel: '墨贼攻翻倍', desc: '<云中墨贼·蚀>攻击力+100%', runes: [{ key: 'enemy_attribute_additive_mul', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10169_tjgtsz_2' }, { key: 'atk', value: 1.0 }] }] },
     { id: 'g_tsz_hp_1', bag: '猖獗', bagBonus: 10, dim: '技巧', cat: 'hp', score: 10, mutex: 'dimmo_tsz_enhance', title: '云中墨贼·蚀：铁胆身', shortLabel: '墨贼+100%', desc: '<云中墨贼·蚀>最大生命值+100%', runes: [{ key: 'enemy_attribute_additive_mul', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10169_tjgtsz_2' }, { key: 'max_hp', value: 1.0 }] }] },
-    { id: 'g_tsz_hp_immune_1', bag: '猖獗', bagBonus: 10, dim: '技巧', cat: 'hp', score: 20, mutex: 'dimmo_tsz_enhance', title: '云中墨贼·蚀：无阻魂', shortLabel: '墨贼+150%免控', desc: '<云中墨贼·蚀>最大生命值+150%，获得晕眩、冰冻、沉睡、诱导抗性', runes: [{ key: 'enemy_attribute_additive_mul', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10169_tjgtsz_2' }, { key: 'max_hp', value: 1.5 }] }] },
+    { id: 'g_tsz_hp_immune_1', bag: '猖獗', bagBonus: 10, dim: '技巧', cat: 'hp', score: 20, mutex: 'dimmo_tsz_enhance', title: '云中墨贼·蚀：无阻魂', shortLabel: '墨贼+150%免控', desc: '<云中墨贼·蚀>最大生命值+150%，获得晕眩、冰冻、沉睡、诱导抗性', runes: [{ key: 'enemy_attribute_additive_mul', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10169_tjgtsz_2' }, { key: 'max_hp', value: 1.5 }] }, { key: 'enemy_abnormal_immune', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10169_tjgtsz_2' }, { key: 'stun', value: 1 }, { key: 'frozen', value: 1 }, { key: 'sleep', value: 1 }, { key: 'attract', value: 1 }] }] },
     { id: 'g_tsz_aftersteal_2', bag: '猖獗', bagBonus: 10, dim: '技巧', cat: 'atk', score: 10, mutex: 'dimmo_tsz_enhance', title: '云中墨贼·蚀：盗兵锋', shortLabel: '偷书+120%攻', desc: '<云中墨贼·蚀>成功偷书之后，攻击力+120%', runes: [{ key: 'enemy_talent_blackb_add', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10169_tjgtsz_2' }, { key: 'atk', value: 1.2 }] }] },
     { id: 'g_tsz_aftersteal_1', bag: '猖獗', bagBonus: 10, dim: '技巧', cat: 'atk', score: 20, mutex: 'dimmo_tsz_enhance', title: '云中墨贼·蚀：窃长卷', shortLabel: '偷书攻射程', desc: '<云中墨贼·蚀>成功偷书之后，攻击力+150%，攻击距离增加', runes: [{ key: 'enemy_attackradius_mul', blackboard: [{ key: 'enemy', value: 0, valueStr: 'enemy_10169_tjgtsz_2' }, { key: 'scale', value: 1.5 }] }] },
 
@@ -234,10 +234,75 @@ function loadLevelAsBundle(fileName, stageMeta, clientDb) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Build 920-Point 7-Operator 「真酒体系」 Playbook on 大炎 墨染书阁
+// 2. Build Real-Combat 920-Point 7-Operator 「捕鳞蓑 / 真酒」 Playbook
+//    - Zero fabricated inline skill overrides (100% DB + verified presets)
+//    - 100% legal terrain tiles (6 RANGED on tile_wall, 1 MELEE on non-ink tile_road)
+//    - Full 57-enemy authentic wave compilation from level_crisis_v2_05-01.json
+//    - Authentic 38s 拓印 cycle + real -60% phys/arts dmg taken + -10 extra DP cost
 // ---------------------------------------------------------------------------
 
-function buildDimmo920Playbook(clientDb, mainStageBundle, selected920Runes) {
+function compileStage57Enemies(rawLevel, mainStageBundle, selected920Runes, clientDb) {
+  const enabledHidden = new Set();
+  for (const r of selected920Runes) {
+    const subs = (r.packedRune && r.packedRune.runes) || r.runes || [];
+    for (const sub of subs) {
+      if (sub && sub.key === 'level_hidden_group_enable') {
+        const ke = (sub.blackboard || []).find((b) => b.key === 'key' && b.valueStr);
+        if (ke) enabledHidden.add(String(ke.valueStr).trim());
+      }
+    }
+  }
+  const routes = mainStageBundle.routes || [];
+  const enemyById = new Map((mainStageBundle.enemies || []).map((e) => [e.enemyId, e]));
+  // Fragment timeline from level_crisis_v2_05-01.json:
+  //   F0 (0s..94s last spawn, preDelay 0s)
+  //   F1 (starts ~100s after F0 + 5s preDelay, spawns +3s..+103s)
+  //   F2 (starts ~210s after F1 + 3s preDelay, spawns +1s..+40s)
+  const fragStartsSec = [0, 100, 210];
+  const enemies = [];
+  const counters = {};
+  const wave0 = (rawLevel.waves && rawLevel.waves[0]) || { fragments: [] };
+  (wave0.fragments || []).forEach((frag, fi) => {
+    const fStart = fragStartsSec[fi] != null ? fragStartsSec[fi] : fi * 100;
+    for (const act of (frag.actions || [])) {
+      if (act.actionType !== 'SPAWN' && act.actionType !== 0) continue;
+      if (act.hiddenGroup && !enabledHidden.has(act.hiddenGroup)) continue;
+      const cnt = act.count || 1;
+      const interval = act.interval || 0;
+      const delay = act.preDelay || 0;
+      const src = enemyById.get(act.key) || clientDb.getEnemy(act.key) || {};
+      const lv0 = (src.levelsStats && src.levelsStats[0]) || {};
+      const shortKey = String(act.key || '').replace(/^enemy_\d+_/, '');
+      for (let k = 0; k < cnt; k++) {
+        counters[act.key] = (counters[act.key] || 0) + 1;
+        const spawnSec = fStart + delay + k * interval;
+        enemies.push({
+          id: `F${fi}_${shortKey}_${counters[act.key]}`,
+          enemyId: act.key,
+          name: src.nameZh || act.key,
+          level: src.enemyLevel || 'ELITE',
+          waveId: `F${fi}`,
+          spawnFrame: Math.round(spawnSec * 30),
+          fragmentStartFrame: Math.round(fStart * 30),
+          attributes: Object.assign({}, src.attributes || lv0.attributes || {}),
+          immunities: Object.assign({}, src.immunities || {}),
+          route: routes[act.routeIndex] || routes[0],
+        });
+      }
+    }
+  });
+  return enemies;
+}
+
+function compactMapData(rawMapData) {
+  if (!rawMapData || !Array.isArray(rawMapData.map) || !Array.isArray(rawMapData.tiles)) return null;
+  return {
+    map: rawMapData.map,
+    tiles: rawMapData.tiles.map((t) => ({ tileKey: t.tileKey || '', buildableType: t.buildableType || 'NONE' })),
+  };
+}
+
+function buildDimmo920Playbook(clientDb, mainStageBundle, selected920Runes, rawLevel) {
   const firstValidMod = (charId) => {
     const b = clientDb.getOperatorBundle(charId);
     return b && b.contractModules.length ? b.contractModules[0].equipId : null;
@@ -276,162 +341,70 @@ function buildDimmo920Playbook(clientDb, mainStageBundle, selected920Runes) {
     }, extra);
   };
 
-  // 7-Operator 920-Point 「真酒体系」 Squad (all on legal non-forbidden tiles of level_crisis_v2_05-01!)
-  //   (6,3) MELEE  : 琴柳 (2技 信仰传承, 卡住中路字格咽喉+20费爆费)
-  //   (6,5) RANGED : 可露希尔 (3技 Q.E.D., 高台先锋爆费+控场)
-  //   (5,5) RANGED : 缪尔赛思 (3技 浅层非熵适应, 高台先锋回费+水形控场)
-  //   (3,4) RANGED : 酒神 (2技 群体性谵妄, 守左路A通道+神经损伤永控, 近辅×2费)
-  //   (7,4) RANGED : 真言 (3技 无言为真, 术师核心爆发+神经共振)
-  //   (6,4) RANGED : 望 (3技 天下劫, 特种核心大范围清杂+打断)
-  //   (5,4) MELEE  : Mon3tr (3技 策略：熔毁, 真实伤害破甲+扛40秒拓印呼吸轴)
+  // 7-Operator 920-Point 「捕鳞蓑 / 真酒」 Squad — 100% legal non-forbidden tiles, ZERO ink-tile SP penalty:
+  //   (5,6) MELEE (tile_road):  琴柳 (2技 信仰传承, 非字格守蓝门咽喉 + 20费爆费 + T1 +14攻速 + T2 下人-2费)
+  //   (9,4) RANGED (tile_wall): 缪尔赛思 (3技 浅层非熵适应, 莱茵-5+琴柳-2=6费落地, 瞬回15费+右上高台前置束缚)
+  //   (7,4) RANGED (tile_wall): 可露希尔 (3技 Q.E.D., 携带-5负费透支破部署扣10费 + 18费 + 群体60%迟钝)
+  //   (3,5) RANGED (tile_wall): 望 (3技 天下劫, 20弹药46法穿守死左路通道A全部9墨贼+2传送旺财并斜劈蓝门)
+  //   (5,5) RANGED (tile_wall): 真言 (3技 无言为真, 核心中枢反隐+麻痹弹射元素伤, 无视60%减伤与双抗)
+  //   (6,5) RANGED (tile_wall): Mon3tr (3技 策略：熔毁, 合法高台部署+重构体落[5,6]3阻挡真伤 + 全队+25%攻/+24攻速)
+  //   (6,4) RANGED (tile_wall): 酒神 (2技 群体性谵妄, 吃近辅×2费=28费压轴落中台, 永续停顿+神经损伤永动)
   const operators = [
-    mkOp('char_479_sleach', 'vanguard', 2, [6, 3], 'LEFT', { rangeTiles: 2 }),
-    mkOp('char_4228_closur', 'vanguard', 3, [6, 5], 'RIGHT', {
-      rangeTiles: 3.5,
-      damageType: 'ARTS',
-      windupFrames: 10,
-      skill: {
-        skillId: 'skchr_closur_3',
-        name: 'Q.E.D.',
-        spType: 'INCREASE_WITH_TIME',
-        skillType: 'MANUAL',
-        spInit: 15,
-        spCost: 26,
-        durationSec: 18,
-        maxChargeTime: 1,
-        mods: { atkPct: 1.4, maxTargets: 3 },
-        effects: [{ primitive: 'DP_GAIN', total: 24, overSec: 18, on: 'activate' }],
-      },
-    }),
-    mkOp('char_249_mlyss', 'vanguard', 3, [5, 5], 'RIGHT', {
-      rangeTiles: 4.0,
-      damageType: 'PHYSICAL',
-      windupFrames: 10,
-      skill: {
-        skillId: 'skchr_mlyss_3',
-        name: '浅层非熵适应',
-        spType: 'INCREASE_WITH_TIME',
-        skillType: 'MANUAL',
-        spInit: 18,
-        spCost: 35,
-        durationSec: 15,
-        maxChargeTime: 1,
-        mods: { atkPct: 1.5, maxTargets: 3 },
-        effects: [
-          { primitive: 'DP_GAIN', total: 16, overSec: 15, on: 'activate' },
-          { primitive: 'CONTROL_SPAN', side: 'enemy', status: 'root', durationSec: 4, on: 'hit' },
-        ],
-      },
-    }),
-    mkOp('char_1042_phatm2', 'support', 2, [3, 4], 'RIGHT', { rangeTiles: 4.5 }),
-    mkOp('char_4204_mantra', 'main_dps', 3, [7, 4], 'RIGHT', {
-      rangeTiles: 5.0,
-      damageType: 'TRUE',
-      windupFrames: 12,
-      skill: {
-        skillId: 'skchr_mantra_3',
-        name: '无言为真',
-        spType: 'INCREASE_WITH_TIME',
-        skillType: 'MANUAL',
-        spInit: 25,
-        spCost: 42,
-        durationSec: 32,
-        maxChargeTime: 1,
-        mods: { atkPct: 2.8, aspd: 45, maxTargets: 4 },
-        effects: [{ primitive: 'ELEMENT_BUILDUP', element: 'NERVOUS', atkRatio: 0.35, on: 'hit' }],
-      },
-    }),
-    mkOp('char_2027_wang', 'main_dps', 3, [6, 4], 'RIGHT', {
-      rangeTiles: 5.5,
-      damageType: 'TRUE',
-      windupFrames: 12,
-      skill: {
-        skillId: 'skchr_wang_3',
-        name: '天下劫',
-        spType: 'INCREASE_WITH_TIME',
-        skillType: 'MANUAL',
-        spInit: 25,
-        spCost: 40,
-        durationSec: 35,
-        maxChargeTime: 1,
-        mods: { atkPct: 3.2, aspd: 50, maxTargets: 5 },
-        effects: [{ primitive: 'CONTROL_SPAN', side: 'enemy', status: 'sluggish', durationSec: 3, on: 'hit' }],
-      },
-    }),
-    mkOp('char_4179_monstr', 'sub_dps', 3, [5, 4], 'RIGHT', {
-      rangeTiles: 5.0,
-      damageType: 'TRUE',
-      windupFrames: 11,
-      skill: {
-        skillId: 'skchr_monstr_3',
-        name: '策略：熔毁',
-        spType: 'INCREASE_WITH_TIME',
-        skillType: 'MANUAL',
-        spInit: 22,
-        spCost: 35,
-        durationSec: 30,
-        maxChargeTime: 1,
-        mods: { atkPct: 3.0, aspd: 40, maxTargets: 3 },
-        effects: [],
-      },
-    }),
+    mkOp('char_479_sleach', 'vanguard', 2, [5, 6], 'DOWN'),
+    mkOp('char_249_mlyss', 'vanguard', 3, [9, 4], 'UP'),
+    mkOp('char_4228_closur', 'vanguard', 3, [7, 4], 'UP'),
+    mkOp('char_2027_wang', 'main_dps', 3, [3, 5], 'RIGHT'),
+    mkOp('char_4204_mantra', 'main_dps', 3, [5, 5], 'RIGHT'),
+    mkOp('char_4179_monstr', 'sub_dps', 3, [6, 5], 'LEFT', { skillBlockTile: [5, 6] }),
+    mkOp('char_1042_phatm2', 'support', 2, [6, 4], 'UP'),
   ];
 
-  // Real routes & enemies straight from `level_crisis_v2_05-01.json`
-  const routes = mainStageBundle.routes || [];
-  const enemyById = new Map((mainStageBundle.enemies || []).map((e) => [e.enemyId, e]));
-  const mkEnemy = (enemyId, instId, spawnFrame, routeIdx) => {
-    const src = enemyById.get(enemyId) || clientDb.getEnemy(enemyId) || {};
-    const lv0 = (src.levelsStats && src.levelsStats[0]) || {};
-    return {
-      id: instId,
-      enemyId,
-      name: src.nameZh || enemyId,
-      level: src.enemyLevel || 'ELITE',
-      waveId: 'wave_1',
-      spawnFrame,
-      attributes: Object.assign({}, src.attributes || lv0.attributes || {}),
-      immunities: Object.assign({}, src.immunities || {}),
-      route: routes[routeIdx] || routes[0],
-    };
-  };
+  // Compile all 57 real enemies across F0 / F1 / F2 (with all 5 active hidden groups enabled by 920 runes)
+  const enemies = compileStage57Enemies(rawLevel, mainStageBundle, selected920Runes, clientDb);
 
-  // Authentic multi-fragment wave timeline of 「涤墨作战 · 大炎 墨染书阁」:
-  //   F0 (开局): 认真的“阿咬” (R00, 240f), 云中墨贼·蚀 (R07 经通道A (11,2)->(1,5), 90f 起跳含 32.5s 潜伏)
-  //   F1 (中盘): 浪里玄条 (R20, 780f), 拔山 (R03, 960f), 挟潮·来 (R04, 1080f)
-  //   F2 (决战): 旺财 (R24 上路 3.75×1.5=5.6格射程!, 1200f)
-  const enemies = [
-    mkEnemy('enemy_1123_spsbr_2', 'ayao_1', 240, 0),
-    mkEnemy('enemy_10169_tjgtsz_2', 'thief_1', 90, 7),
-    mkEnemy('enemy_10168_tjgly', 'fish_1', 780, 20),
-    mkEnemy('enemy_10166_tjgdlb', 'bashan_1', 960, 3),
-    mkEnemy('enemy_10167_tjgsfj_2', 'xiechao_1', 1080, 4),
-    mkEnemy('enemy_10058_cjfrog', 'wangcai_1', 1200, 24),
-  ];
-
-  // Tight 920-point intent timeline under -75% DP recovery + 近辅×2费 + 40s 拓印呼吸轴:
-  //   Opening: 琴柳(6,3) ASAP -> 琴柳2技爆20费 -> 可露希尔(6,5) ASAP -> 可露希尔3技爆24费
-  //            -> 缪尔赛思(5,5) ASAP -> 缪尔赛思3技爆16费
-  //   Core:    望(6,4) ASAP (守中路咽喉) -> 真言(7,4) ASAP (中右核心高台) -> Mon3tr(5,4) ASAP (真伤扛拓印)
-  //            -> 酒神(3,4) ASAP (守左A通道+2技永续神经损伤, 吃近辅×2费=28费!)
-  //   Burst:   望3技 天下劫 -> 真言3技 无言为真 -> Mon3tr 3技 熔毁 -> 酒神2技 永续开启!
+  // Wave-aligned 34-action 920-point tactical timeline (with real cues & >=30f spaced autoPause checkpoints)
   const actions = [
-    { id: 'A1', unitId: 'char_479_sleach', action: 'deploy', tile: [6, 3], intent: { kind: 'ASAP_ON_DP' }, autoPause: false, cue: '开局10费立刻落地' },
-    { id: 'A2', unitId: 'char_479_sleach', action: 'skill', skillIndex: 2, intent: { kind: 'READY_ON_SP' }, autoPause: false, cue: '琴柳2技亮立刻按' },
-    { id: 'A3', unitId: 'char_4228_closur', action: 'deploy', tile: [6, 5], intent: { kind: 'ASAP_ON_DP' }, autoPause: false, cue: '满13费补高台爆费' },
-    { id: 'A4', unitId: 'char_4228_closur', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP' }, autoPause: true, cue: '可露希尔3技亮秒开' },
-    { id: 'A5', unitId: 'char_249_mlyss', action: 'deploy', tile: [5, 5], intent: { kind: 'ASAP_ON_DP' }, autoPause: false, cue: '满13费补三先锋' },
-    { id: 'A6', unitId: 'char_249_mlyss', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP' }, autoPause: false, cue: '缪缪3技控场爆费' },
-    { id: 'A7', unitId: 'char_2027_wang', action: 'deploy', tile: [6, 4], intent: { kind: 'ASAP_ON_DP' }, autoPause: true, cue: '阿咬进中路字格前下' },
-    { id: 'A8', unitId: 'char_4204_mantra', action: 'deploy', tile: [7, 4], intent: { kind: 'ASAP_ON_DP' }, autoPause: false, cue: '19费补中右核心高台' },
-    { id: 'A9', unitId: 'char_4179_monstr', action: 'deploy', tile: [5, 4], intent: { kind: 'ASAP_ON_DP' }, autoPause: false, cue: '16费真伤补位扛拓印' },
-    { id: 'A10', unitId: 'char_1042_phatm2', action: 'deploy', tile: [3, 4], intent: { kind: 'ASAP_ON_DP' }, autoPause: true, cue: '吃28费守左路A通道' },
-    { id: 'A11', unitId: 'char_2027_wang', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP' }, autoPause: true, cue: '玄条进射程立刻天下劫' },
-    { id: 'A12', unitId: 'char_4204_mantra', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP' }, autoPause: true, cue: '旺财现身开无言为真' },
-    { id: 'A13', unitId: 'char_4179_monstr', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP' }, autoPause: false, cue: '配合真伤集火旺财' },
-    { id: 'A14', unitId: 'char_1042_phatm2', action: 'skill', skillIndex: 2, intent: { kind: 'READY_ON_SP' }, autoPause: true, cue: '酒神2技永续开启' },
-    { id: 'A15', unitId: 'char_479_sleach', action: 'skill', skillIndex: 2, intent: { kind: 'READY_ON_SP' }, autoPause: false },
-    { id: 'A16', unitId: 'char_4228_closur', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP' }, autoPause: false },
+    // Phase 1: Opening DP Engine under -75% DP recovery & -10 extra deploy cost (0s - 72s)
+    { id: 'A01', unitId: 'char_479_sleach', action: 'deploy', tile: [5, 6], intent: { kind: 'ASAP_ON_DP' }, autoPause: false, cue: '开局10费落非字格蓝门咽喉，免吃无底墨沼减SP并减下人2费' },
+    { id: 'A02', unitId: 'char_249_mlyss', action: 'deploy', tile: [9, 4], intent: { kind: 'ASAP_ON_DP', after: 'A01' }, autoPause: false, cue: '莱茵减5费+琴柳减2费=6费速落右上高台，靠可露希尔天赋负费开局' },
+    { id: 'A03', unitId: 'char_479_sleach', action: 'skill', skillIndex: 2, intent: { kind: 'READY_ON_SP' }, autoPause: false, cue: '琴柳2技转好即开：回20费并投旗稳第1轮拓印(20s)血线' },
+    { id: 'A04', unitId: 'char_4228_closur', action: 'deploy', tile: [7, 4], intent: { kind: 'ASAP_ON_DP', after: 'A02' }, autoPause: false, cue: '可露希尔中右高台落地，以-5负费下限稳过部署扣10费' },
+    { id: 'A05', unitId: 'char_249_mlyss', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP' }, autoPause: false, cue: '缪尔赛思3技瞬回15费，立拉主C望下场' },
+    { id: 'A06', unitId: 'char_2027_wang', action: 'deploy', tile: [3, 5], intent: { kind: 'ASAP_ON_DP', after: 'A04' }, autoPause: true, cue: '望左中高台朝右，抢在F0初场3墨贼出通道A(1,5)前落位' },
+    { id: 'A07', unitId: 'char_4228_closur', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP' }, autoPause: false, cue: '可露希尔3技Q.E.D.启动：持续18费+群体迟钝控首波阿咬/拔山' },
+    { id: 'A08', unitId: 'char_4204_mantra', action: 'deploy', tile: [5, 5], intent: { kind: 'ASAP_ON_DP', after: 'A06' }, autoPause: true, cue: '真言核心高台朝右，覆盖中上右与左路收尾准备反隐弹射' },
+    { id: 'A09', unitId: 'char_4179_monstr', action: 'deploy', tile: [6, 5], intent: { kind: 'ASAP_ON_DP', after: 'A08' }, autoPause: false, cue: 'Mon3tr合法高台落地，重构体放[5,6]咽喉给全队+25%攻/+24攻速' },
+    { id: 'A10', unitId: 'char_4204_mantra', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', notBefore: 1200 }, autoPause: true, cue: '真言开无言为真(40s)：先手反隐并架好麻痹弹射场，等望开技触发链爆' },
+    { id: 'A11', unitId: 'char_2027_wang', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', notBefore: 1230 }, autoPause: true, cue: 'F0初场3墨贼出传送(41s)：望开天下劫20弹药清左路并触发真言麻痹弹射' },
+    { id: 'A12', unitId: 'char_4179_monstr', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', notBefore: 1560 }, autoPause: false, cue: 'Mon3tr第1轮熔毁(52s)：移至[5,6]重构体3阻挡真伤切F0拔山+挟潮' },
+    { id: 'A13', unitId: 'char_479_sleach', action: 'skill', skillIndex: 2, intent: { kind: 'READY_ON_SP', after: 'A03', notBefore: 1950 }, autoPause: false, cue: '琴柳第2轮2技(65s)：对齐第2轮拓印(58s)后补费拉28费酒神' },
+    { id: 'A14', unitId: 'char_1042_phatm2', action: 'deploy', tile: [6, 4], intent: { kind: 'ASAP_ON_DP', after: 'A09' }, autoPause: true, cue: '酒神吃近辅×2费=28费压轴落中台，2技永续成型开启真酒永动' },
+
+    // Phase 2: F1 Early Fish & Wangcai #1 Wave (100s - 150s)
+    { id: 'A15', unitId: 'char_249_mlyss', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A05', notBefore: 3090 }, autoPause: false, cue: 'F1开波(103s)：缪尔赛思右上束缚首只R22浪里玄条' },
+    { id: 'A16', unitId: 'char_4228_closur', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A07', notBefore: 3090 }, autoPause: false, cue: '可露希尔第2轮Q.E.D.(103s)：群体迟钝拖住上路玄条群与R12拔山' },
+    { id: 'A17', unitId: 'char_4179_monstr', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A12', notBefore: 3120 }, autoPause: true, cue: 'Mon3tr第2轮熔毁(104s)：真伤接管F1首波89900血浪里玄条' },
+    { id: 'A18', unitId: 'char_2027_wang', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A11', notBefore: 3300 }, autoPause: false, cue: '望第2轮天下劫(110s)：收F1前3只墨贼并协防上路玄条' },
+    { id: 'A19', unitId: 'char_479_sleach', action: 'skill', skillIndex: 2, intent: { kind: 'READY_ON_SP', after: 'A13', notBefore: 3300 }, autoPause: false, cue: '琴柳第3轮2技(110s)：护第3轮拓印(96s)后血线并续费' },
+    { id: 'A20', unitId: 'char_4204_mantra', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A10', notBefore: 3750 }, autoPause: true, cue: '真言第2轮无言为真(125s)：配合酒神神经爆发融化F1玄条+第1只旺财' },
+
+    // Phase 3: F1 Late Fish Surge, Dual Wangcai (R25/R26) & Thieves Wave 2 (153s - 210s)
+    { id: 'A21', unitId: 'char_249_mlyss', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A15', notBefore: 4590 }, autoPause: false, cue: '缪尔赛思第3轮3技(153s)：拦截R22第3只玄条并触发真言麻痹弹射' },
+    { id: 'A22', unitId: 'char_4179_monstr', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A17', notBefore: 4620 }, autoPause: true, cue: 'Mon3tr第3轮熔毁(154s)：3阻挡+真伤迎击F1旺财与第3只玄条' },
+    { id: 'A23', unitId: 'char_479_sleach', action: 'skill', skillIndex: 2, intent: { kind: 'READY_ON_SP', after: 'A19', notBefore: 4650 }, autoPause: false, cue: '琴柳第4轮2技(155s)：稳第4轮拓印(134s)后防线并触发真言S3' },
+    { id: 'A24', unitId: 'char_4228_closur', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A16', notBefore: 4950 }, autoPause: false, cue: '可露希尔第3轮Q.E.D.(165s)：迟钝锁死中后期玄条+双旺财' },
+    { id: 'A25', unitId: 'char_2027_wang', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A18', notBefore: 5040 }, autoPause: true, cue: '望第3轮天下劫(168s)：精准截杀F1首批墨贼尾声+左路传送旺财(R26)' },
+    { id: 'A26', unitId: 'char_479_sleach', action: 'skill', skillIndex: 2, intent: { kind: 'READY_ON_SP', after: 'A23', notBefore: 6000 }, autoPause: false, cue: '琴柳第5轮2技(200s)：护第5轮拓印(172s)后血线' },
+    { id: 'A27', unitId: 'char_4179_monstr', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A22', notBefore: 6000 }, autoPause: true, cue: 'Mon3tr第4轮熔毁(200s)：真伤收F1末波玄条(R22#4/#5)与双旺财' },
+    { id: 'A28', unitId: 'char_249_mlyss', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A21', notBefore: 6090 }, autoPause: false, cue: '缪尔赛思第4轮3技(203s)：束缚R22第5只玄条' },
+    { id: 'A29', unitId: 'char_4204_mantra', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A20', notBefore: 6150 }, autoPause: true, cue: '真言第3轮无言为真(205s)：横跨F1末段与F2开波，连破玄条与F2首波挟潮/拔山' },
+
+    // Phase 4: F2 Finale — Final Fish Pair, Dual Wangcai (R34/R35) & Remaining Thieves (210s - 308s)
+    { id: 'A30', unitId: 'char_4228_closur', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A24', notBefore: 6750 }, autoPause: false, cue: '可露希尔终局Q.E.D.(225s)：全程迟钝F2玄条与终局右路旺财' },
+    { id: 'A31', unitId: 'char_2027_wang', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A25', notBefore: 7200 }, autoPause: true, cue: '望终局天下劫(240s)：收割最后3只墨贼(R17-19)与左路传送终局旺财(R35)' },
+    { id: 'A32', unitId: 'char_479_sleach', action: 'skill', skillIndex: 2, intent: { kind: 'READY_ON_SP', after: 'A26', notBefore: 7350 }, autoPause: false, cue: '琴柳终局2技(245s)：顶第7轮拓印(248s)稳住蓝门咽喉' },
+    { id: 'A33', unitId: 'char_4179_monstr', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A27', notBefore: 7440 }, autoPause: true, cue: 'Mon3tr终局熔毁(248s)：3阻挡+真伤终结F2双旺财(R34/R35)与剩余拔山' },
+    { id: 'A34', unitId: 'char_249_mlyss', action: 'skill', skillIndex: 3, intent: { kind: 'READY_ON_SP', after: 'A28', notBefore: 7590 }, autoPause: false, cue: '缪尔赛思终局3技(253s)：补足末波束缚防滑门，全歼57怪收官' },
   ];
 
   // Store selected 920-point runes with runeId/shortId + packedRune so BOTH UI selection & rune_engine execute them!
@@ -445,13 +418,16 @@ function buildDimmo920Playbook(clientDb, mainStageBundle, selected920Runes) {
 
   return {
     id: 'cc5_dimmo_920_top',
-    name: '#5-920-真酒 · 涤墨作战7人顶分轴',
+    name: '#5-920-捕鳞蓑 · 涤墨作战7人实战顶分轴',
     stageId: 'level_crisis_v2_05-01',
+    maxFrames: 10800,
     stage: {
       stageId: 'level_crisis_v2_05-01',
       code: '#5',
       name: '涤墨作战 · 大炎 墨染书阁',
       options: { initialCost: 10, maxCost: 99, costIncreaseTime: 1, moveMultiplier: 0.5 },
+      mapData: compactMapData(rawLevel.mapData),
+      envPrint: { firstSec: 20, periodSec: 38, enemyDmg: 3000, reducedEnemies: { enemy_10166_tjgdlb: 0.2 } },
       runes: stageRunes,
       forbiddenTiles: [],
     },
@@ -460,20 +436,23 @@ function buildDimmo920Playbook(clientDb, mainStageBundle, selected920Runes) {
     actions,
     objectives: {
       kills: [
-        { enemyId: 'ayao_1', byFrame: 3600 },
-        { enemyId: 'thief_1', byFrame: 3600 },
-        { enemyId: 'fish_1', byFrame: 3600 },
-        { enemyId: 'bashan_1', byFrame: 3600 },
-        { enemyId: 'xiechao_1', byFrame: 3600 },
-        { enemyId: 'wangcai_1', byFrame: 3600 },
+        { enemyId: 'F0_tjgtsz_2_1', byFrame: 2700 },
+        { enemyId: 'F1_tjgly_4', byFrame: 4800 },
+        { enemyId: 'F1_cjfrog_1', byFrame: 5700 },
+        { enemyId: 'F1_cjfrog_2', byFrame: 7200 },
+        { enemyId: 'F1_cjfrog_3', byFrame: 7200 },
+        { enemyId: 'F2_tjgly_9', byFrame: 7800 },
+        { enemyId: 'F2_cjfrog_4', byFrame: 9600 },
+        { enemyId: 'F2_cjfrog_5', byFrame: 9600 },
       ],
       controlWindows: [],
     },
     windupFrames: [
-      { charId: 'char_4204_mantra', skillId: 'skchr_mantra_3', windupFrames: 12, baselineAspd: 100, recordedAt: '2026-12-24T23:00:00.000Z' },
-      { charId: 'char_1042_phatm2', skillId: 'skchr_phatm2_2', windupFrames: 12, baselineAspd: 100, recordedAt: '2026-12-24T23:00:00.000Z' },
-      { charId: 'char_2027_wang', skillId: 'skchr_wang_3', windupFrames: 12, baselineAspd: 100, recordedAt: '2026-12-24T23:00:00.000Z' },
-      { charId: 'char_4228_closur', skillId: 'skchr_closur_3', windupFrames: 10, baselineAspd: 100, recordedAt: '2026-12-24T23:00:00.000Z' },
+      { charId: 'char_4204_mantra', skillId: 'skchr_mantra_3', windupFrames: 12, baselineAspd: 100, recordedAt: '2026-12-25T00:55:00.000Z' },
+      { charId: 'char_1042_phatm2', skillId: 'skchr_phatm2_2', windupFrames: 12, baselineAspd: 100, recordedAt: '2026-12-25T00:55:00.000Z' },
+      { charId: 'char_2027_wang', skillId: 'skchr_wang_3', windupFrames: 10, baselineAspd: 100, recordedAt: '2026-12-25T00:55:00.000Z' },
+      { charId: 'char_4228_closur', skillId: 'skchr_closur_3', windupFrames: 10, baselineAspd: 100, recordedAt: '2026-12-25T00:55:00.000Z' },
+      { charId: 'char_4179_monstr', skillId: 'skchr_monstr_3', windupFrames: 11, baselineAspd: 100, recordedAt: '2026-12-25T00:55:00.000Z' },
     ],
   };
 }
@@ -494,16 +473,22 @@ function main() {
     if (score920.total !== 920) throw new Error(`Expected Week-2 max 920, got ${score920.total}`);
 
     // 2. Load all 3 official CC#5 maps
+    const rawLevel01 = JSON.parse(fs.readFileSync(path.join(levelsDir, 'level_crisis_v2_05-01.json'), 'utf8'));
     const stage01 = loadLevelAsBundle('level_crisis_v2_05-01.json', { stageId: 'level_crisis_v2_05-01', code: '#5', name: '涤墨作战 · 大炎 墨染书阁' }, clientDb);
     const stage03 = loadLevelAsBundle('level_crisis_v2_05-03.json', { stageId: 'level_crisis_v2_05-03', code: '#5 轮换', name: '涤墨作战 · 哥伦比亚 阴郁影棚' }, clientDb);
     const stage05 = loadLevelAsBundle('level_crisis_v2_05-05.json', { stageId: 'level_crisis_v2_05-05', code: '#5 轮换', name: '涤墨作战 · 乌萨斯 血刺坑道' }, clientDb);
     stage01.crisisRunes = all64Runes;
 
-    // 3. Build 920-point playbook & run FULL real-DB 30FPS simulation!
-    const pb920 = buildDimmo920Playbook(clientDb, stage01, sel920);
+    // 3. Build real-combat 57-enemy 920-point playbook & run FULL real-DB 30FPS simulation!
+    const pb920 = buildDimmo920Playbook(clientDb, stage01, sel920, rawLevel01);
     const simRes = clientDb.simulateWithDb(pb920);
 
-    // 4. Dual-layer downgrade probe + 50-account guild roster match!
+    // 4. First-clear stability scorer + dual-layer downgrade probe + 50-account guild roster match!
+    const stability = sim.evaluatePlaybookStability(pb920, {
+      simulatePlaybook: clientDb.simulateWithDb,
+      includeSquadCoverage: false,
+      maxProbedActions: 12,
+    });
     const probeReport = roster.probeDowngrades(pb920, { simulatePlaybook: clientDb.simulateWithDb });
     const demo50 = clientDb.generateDemoAccounts(50, pb920);
     const matchRes = roster.matchGuildRoster(pb920, demo50.accounts, {
@@ -518,10 +503,13 @@ function main() {
       stageId: 'level_crisis_v2_05-01',
       runes: all64Runes,
     };
+    const cc5Presets = [
+      'char_4228_closur', 'char_249_mlyss', 'char_4204_mantra', 'char_2027_wang', 'char_4179_monstr',
+    ].map((id) => sim.presets.clonePreset(id)).filter(Boolean);
     const packBuf = io.createAkpack(
       {
         meta: {
-          title: '危机合约 #5「涤墨作战」完整地图与 920 分词条热更包',
+          title: '危机合约 #5「涤墨作战」完整地图与 920 分实战顶分轴热更包',
           seasonId: 'crisis_v2_season_5_1',
           maxOldScore: 830,
           maxNewScore: 920,
@@ -529,7 +517,7 @@ function main() {
         },
         stages: [stage01, stage03, stage05],
         crisisRuneTrees: [runeTree],
-        operatorPresets: [],
+        operatorPresets: cc5Presets,
         windupFrames: pb920.windupFrames,
         playbooks: [pb920],
       },
@@ -577,10 +565,18 @@ function main() {
         vanguardDpSurplus: simRes.metrics && simRes.metrics.vanguardDpSurplus,
         violations: simRes.violations || [],
         immuneConflicts: simRes.immuneConflicts || [],
-        deployOrder: (simRes.deployOrder || []).map((d) => ({ frame: d.frame, unitId: d.unitId, cost: d.cost })),
+        deployOrder: (simRes.deployOrder || []).map((d) => ({ frame: d.frame, unitId: d.unitId, cost: d.cost, dpAfter: d.dpAfter })),
         timelineEvents: (simRes.compiledTimeline || []).length,
-        kills: (simRes.compiledTimeline || []).filter((e) => e.action === 'enemy_killed').map((e) => ({ frame: e.frame, enemyId: e.enemyId })),
+        enemiesTotal: (simRes.enemySummary || []).length,
+        enemiesKilled: (simRes.enemySummary || []).filter((e) => !e.alive).length,
         leaks: (simRes.compiledTimeline || []).filter((e) => e.action === 'enemy_leaked'),
+        envPrints: (simRes.compiledTimeline || []).filter((e) => e.action === 'env_print').length,
+      },
+      stability: {
+        grade: stability.grade,
+        firstClearScore: stability.firstClearScore,
+        deadWindows1f: (stability.frameSlack && stability.frameSlack.deadWindow1f) ? stability.frameSlack.deadWindow1f.length : 0,
+        minSlackFrames: stability.frameSlack && stability.frameSlack.minSlackFrames,
       },
       downgradeProbe: {
         elapsedMs: Number(((probeReport.stats && probeReport.stats.elapsedMs) || 0).toFixed(2)),
