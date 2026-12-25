@@ -456,6 +456,7 @@ input[type="range"]::-webkit-slider-thumb {
   cursor: pointer;
 }
 .align-reset-pill:hover { background: rgba(244, 63, 94, 0.25); border-color: rgba(244, 63, 94, 0.7); color: #ffe4e6; }
+.align-reset-pill[hidden], .sp-cue-pill[hidden] { display: none !important; }
 .sp-action-badge.kind-cancel_skill { color: #fde68a; background: rgba(251, 191, 36, 0.18); border: 1px solid rgba(251, 191, 36, 0.50); }
 
 .sp-sub-row {
