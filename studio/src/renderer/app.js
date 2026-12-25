@@ -1304,6 +1304,9 @@
     const gaps = (r.controlGaps || []).length;
     const imm = (r.immuneConflicts || []).length;
     const errs = (r.violations || []).filter((v) => v.severity === 'error').length;
+    const enemySum = Array.isArray(r.enemySummary) ? r.enemySummary : [];
+    const totalEnemies = enemySum.length;
+    const totalKilled = enemySum.filter((e) => !e.alive).length;
     const kills = m.killMargins || [];
     const killsOk = kills.filter((k) => k.killFrame != null && k.marginFrames >= 0).length;
     const totalIssues = errs + gaps + imm;
@@ -1324,7 +1327,9 @@
     }
 
     if (ribText) {
-      const killSeg = kills.length ? ` · ${killsOk}/${kills.length}杀` : '';
+      const killSeg = totalEnemies > 0
+        ? ` · ${totalKilled}/${totalEnemies}杀`
+        : (kills.length ? ` · ${killsOk}/${kills.length}杀` : '');
       if (r.passed) {
         ribText.textContent = `✓ 通过 · ${gaps}缝${killSeg}`;
         ribText.className = 'tl-status-chip pass';
