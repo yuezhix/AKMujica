@@ -144,6 +144,7 @@
     adb: { connected: false, serial: null, instances: [] },
     magnetFollow: true,
     autoPauseArmed: true,
+    soundEnabled: true,
     opacity: 0.92,
     clickThrough: false,
     preAlertFrames: 45,
@@ -182,7 +183,7 @@
     ledAdb: $('led-adb'), ledAdbMini: $('led-adb-mini'), adbDotBtn: $('btn-adb-dot'),
     adbSelect: $('adb-select'), adbRefresh: $('btn-adb-refresh'),
     btnModeSpotlight: $('btn-mode-spotlight'), btnModeStrip: $('btn-mode-strip'),
-    magnet: $('btn-magnet'), arm: $('chk-arm'), opacity: $('rng-opacity'), opacityVal: $('opacity-val'),
+    magnet: $('btn-magnet'), arm: $('chk-arm'), sound: $('btn-sound'), soundWaves: $('ico-sound-waves'), opacity: $('rng-opacity'), opacityVal: $('opacity-val'),
     lock: $('btn-lock'), close: $('btn-close'),
     // Spotlight DOM
     spotlightView: $('spotlight-view'),
@@ -487,6 +488,7 @@
     return audio;
   }
   function chime(kind) {
+    if (!S.soundEnabled) return;
     const ac = ensureAudio();
     if (!ac) return;
     const t0 = ac.currentTime;
@@ -755,7 +757,7 @@
       el.spActionBadge.textContent = meta.tag;
       el.spActionBadge.className = `sp-action-badge kind-${meta.kind}`;
       el.spPausePill.hidden = !(hasAutoPause && S.autoPauseArmed);
-      el.spTileChip.textContent = (!hasAutoPause || !S.autoPauseArmed) && meta.tile
+      el.spTileChip.textContent = meta.tile
         ? `[${meta.tile[0]},${meta.tile[1]}] ${DIR_ARROW[meta.direction] || '→'}`
         : '';
       el.spFrameHint.textContent = `${hero.frame}帧`;
@@ -1268,7 +1270,7 @@
     ctx.fillText(S.magnetFollow ? 'MAGNET' : 'FREE', 9, 9);
 
     drawTrackLabel('主操作', 'REMIND', t1y, t1h, C.cyan);
-    drawTrackLabel('自动暂停', S.autoPauseArmed ? 'ARMED' : 'SAFE', t2y, t2h, S.autoPauseArmed ? C.crimson : C.ink3);
+    drawTrackLabel('自动暂停', S.autoPauseArmed ? '就绪' : '关闭', t2y, t2h, S.autoPauseArmed ? C.crimson : C.ink3);
 
     // clipped timeline content (x >= TRACK_HEADER_W)
     ctx.save();
@@ -1760,14 +1762,24 @@
       return;
     }
     if (e.key === 'm' || e.key === 'M') { setMagnet(!S.magnetFollow); e.preventDefault(); }
+    if (e.key === 's' || e.key === 'S') { toggleSound(); e.preventDefault(); }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      const d = e.key === 'ArrowLeft' ? -1 : 1;
+      const step = e.shiftKey ? 5 : 1;
+      const d = (e.key === 'ArrowLeft' ? -1 : 1) * step;
       if (V.selectedId) nudge(d); else { setMagnet(false); V.viewFrame += d * (e.ctrlKey ? 30 : 1); }
       e.preventDefault();
     }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { V.zoom = Math.min(8, Math.max(1.0, V.zoom * (e.key === 'ArrowUp' ? 1.15 : 1 / 1.15))); e.preventDefault(); }
     if (e.key === 'Escape') { V.selectedId = null; renderSelection(); }
   });
+
+  function toggleSound() {
+    S.soundEnabled = !S.soundEnabled;
+    if (el.sound) el.sound.classList.toggle('muted', !S.soundEnabled);
+    if (el.soundWaves) el.soundWaves.style.opacity = S.soundEnabled ? '1' : '0.18';
+    toast(S.soundEnabled ? '提示音已开启' : '提示音已静音', 'ok');
+  }
+  if (el.sound) el.sound.addEventListener('click', toggleSound);
 
   function setMagnet(on) {
     if (S.magnetFollow === !!on) return;

@@ -1003,7 +1003,8 @@ def compile_all_primitives(
             "SELECT char_id, talent_index, name_zh, candidates_json FROM operator_talents ORDER BY char_id, talent_index"
         ).fetchall()
         modules_rows = conn.execute(
-            "SELECT equip_id, char_id, name_zh, is_contract_valid, phases_json FROM operator_modules ORDER BY char_id, equip_id"
+            "SELECT equip_id, char_id, name_zh, type_name, module_branch, is_contract_valid, phases_json "
+            "FROM operator_modules WHERE is_contract_valid = 1 ORDER BY char_id, equip_id"
         ).fetchall()
         enemies_rows = conn.execute(
             "SELECT enemy_id, name_zh, enemy_level, mass_level, taunt_level, immunities_json, levels_stats_json, combat_meta_json FROM enemies ORDER BY enemy_id"
@@ -1091,12 +1092,14 @@ def compile_all_primitives(
             if any(p["primitive"] != "CUSTOM_NOTE" for p in compiled):
                 ops_with_rule_prims.add(char_id)
 
-        # 3. Contract-valid Modules (932 total; compile highest stage additions)
+        # 3. Contract-valid Modules ONLY (X / Y / Δ; strictly excludes ISW-/RA-/SO- α/β & ORIGINAL)
         for mr in modules_rows:
             char_id = mr["char_id"]
             op = op_by_id.get(char_id)
             if not op:
                 continue
+            branch = mr["module_branch"] or ""
+            branch_tag = f"模组{branch}" if branch else "模组"
             phases = safe_json(mr["phases_json"], []) or []
             if not phases:
                 continue
@@ -1129,12 +1132,20 @@ def compile_all_primitives(
                 scope="module",
                 scope_id=mr["equip_id"],
                 skill_index=0,
-                name_zh=mr["name_zh"] or mr["equip_id"],
+                name_zh=f"[{branch_tag}] {mr['name_zh'] or mr['equip_id']}",
                 desc_raw="；".join(desc_chunks),
                 bb=merged_bb,
             )
             # Only retain structured module primitives (skip noisy duplicate CUSTOM_NOTE on vanilla trait text)
-            structured_mod = [p for p in compiled if p["primitive"] != "CUSTOM_NOTE"]
+            structured_mod = []
+            for p in compiled:
+                if p["primitive"] == "CUSTOM_NOTE":
+                    continue
+                if branch:
+                    p["labelZh"] = f"[{branch_tag}] {p['labelZh']}"
+                    if branch_tag not in p["tags"]:
+                        p["tags"] = sorted(set(p["tags"] + [branch_tag]))
+                structured_mod.append(p)
             all_primitives.extend(structured_mod)
             if structured_mod:
                 ops_with_rule_prims.add(char_id)

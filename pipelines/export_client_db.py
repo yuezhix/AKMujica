@@ -48,7 +48,7 @@ PRTS_LICENSE = (
     "keep public_source_url attribution, non-commercial use only."
 )
 MODE_EXCLUSIVE_MODULE_PREFIXES = ("ISW-", "RA-", "SO-")
-MODULE_BRANCH_MAP = {"D": "\u0394", "X": "X", "Y": "Y"}
+MODULE_BRANCH_MAP = {"D": "\u0394", "A": "\u03b1", "B": "\u03b2", "X": "X", "Y": "Y"}
 STRIPPED_TABLES = (
     "raw_documents", "drop_rates", "base_skills", "items", "roguelike_relics",
     "entity_diff_log", "conflict_queue", "sync_snapshots", "schema_drift_log",

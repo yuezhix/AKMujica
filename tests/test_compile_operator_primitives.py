@@ -30,7 +30,8 @@ def test_compile_all_473_operators_and_2254_enemies(tmp_path: Path) -> None:
     assert rep["operatorsTotal"] == 473
     assert rep["skillsTotal"] == 958
     assert rep["talentsTotal"] == 678
-    assert rep["modulesTotal"] == 932
+    # Strictly contract-valid modules only (312 X + 185 Y + 7 Δ = 504; excludes α/β & ORIGINAL)
+    assert rep["modulesTotal"] == 504
     # Deterministic rule compiler must cover well above 70%-80% without hallucination
     assert rep["operatorCoveragePct"] >= 85.0
     assert rep["skillCoveragePct"] >= 80.0
@@ -53,6 +54,16 @@ def test_compile_all_473_operators_and_2254_enemies(tmp_path: Path) -> None:
             "SELECT primitive, primitive_zh FROM operator_primitives WHERE primitive_zh = '' OR label_zh = ''"
         ).fetchall()
         assert bad_rows == []
+
+        # Strictly ZERO non-contract (α/β roguelike/reclamation/garrison) module primitives allowed
+        bad_mod_prims = conn.execute(
+            """
+            SELECT p.char_id, p.scope_id FROM operator_primitives p
+            JOIN operator_modules m ON m.equip_id = p.scope_id
+            WHERE p.scope = 'module' AND m.is_contract_valid = 0
+            """
+        ).fetchall()
+        assert bad_mod_prims == [], f"non-contract module primitives leaked: {bad_mod_prims}"
 
         # Spot-check enemy mechanic tags contain readable Chinese immunity / threat tags
         boss_rows = conn.execute(

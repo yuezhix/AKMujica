@@ -145,12 +145,15 @@ function normalizeOperatorRecord(rec) {
 // ---------------------------------------------------------------------------
 const EXCLUDED_MODULE_PREFIXES = ['ISW-', 'RA-', 'SO-'];
 
-/** Derive branch letter: 'GUA-X' -> 'X', 'GUA-Y' -> 'Y', 'XXX-D' -> 'Δ', 'XXX-A' -> 'A'. */
+/** Derive branch letter: 'GUA-X' -> 'X', 'GUA-Y' -> 'Y', 'XXX-D' -> 'Δ', 'ISW-A' -> 'α', 'XXX-B' -> 'β'. */
 function moduleBranch(typeName) {
-  const m = /-([A-Za-zΔ]+)$/.exec(String(typeName || ''));
+  const m = /-([A-Za-zΔαβ]+)$/.exec(String(typeName || ''));
   if (!m) return null;
   const b = m[1].toUpperCase();
-  return b === 'D' ? 'Δ' : b;
+  if (b === 'D') return 'Δ';
+  if (b === 'A') return 'α';
+  if (b === 'B') return 'β';
+  return b;
 }
 
 /**

@@ -373,10 +373,10 @@ def test_summon_and_enemy_combat_meta_extraction():
     "type_name,valid,branch",
     [
         ("ORIGINAL", 0, "ORIGINAL"),
-        ("ISW-A", 0, "A"),
-        ("RA-A", 0, "A"),
-        ("SO-A", 0, "A"),
-        ("SO-B", 0, "B"),
+        ("ISW-A", 0, "\u03b1"),
+        ("RA-A", 0, "\u03b1"),
+        ("SO-A", 0, "\u03b1"),
+        ("SO-B", 0, "\u03b2"),
         ("MAR-X", 1, "X"),
         ("CCR-Y", 1, "Y"),
         ("SPC-D", 1, "\u0394"),
@@ -479,7 +479,7 @@ def test_synthetic_export_sanitizes_and_strips(tmp_path, mini_gamedata):
         assert conn.execute("SELECT author FROM manual_overrides").fetchone()[0] == ""
         assert "b23" not in conn.execute("SELECT patch_payload_json FROM manual_overrides").fetchone()[0]
         flags = dict((r[0], (r[1], r[2])) for r in conn.execute("SELECT type_name, is_contract_valid, module_branch FROM operator_modules"))
-        assert flags == {"ORIGINAL": (0, "ORIGINAL"), "SWO-X": (1, "X"), "ISW-A": (0, "A")}
+        assert flags == {"ORIGINAL": (0, "ORIGINAL"), "SWO-X": (1, "X"), "ISW-A": (0, "\u03b1")}
         meta = dict(conn.execute("SELECT key, value FROM client_meta").fetchall())
         assert {"data_version", "exported_at", "schema_version", "prts_license"} <= set(meta)
         assert json.loads(conn.execute("SELECT combat_meta_json FROM operators").fetchone()[0])["favorKeyFrames"][0]["data"] == {"atk": 30}

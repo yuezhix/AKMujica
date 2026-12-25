@@ -1123,7 +1123,15 @@ function openClientDb(options = {}) {
         ? (customGetPrimitives ? customGetPrimitives(charId) : getOperatorPrimitives(charId))
         : [];
       const skillPrims = allPrims.filter((p) => p.scope === 'skill' && (p.skillIndex === skillIndex || (resolved.skillId && p.scopeId === resolved.skillId)));
-      const passivePrims = allPrims.filter((p) => p.scope === 'talent' || p.scope === 'module');
+      // Strictly bind ONLY the currently equipped contract module (X / Y / Δ) when moduleLevel > 0;
+      // never mix unequipped module branches into simulation passive effects.
+      const activeModId = (resolved.build && resolved.build.moduleLevel > 0 && resolved.build.moduleId)
+        ? String(resolved.build.moduleId)
+        : null;
+      const passivePrims = allPrims.filter((p) => (
+        p.scope === 'talent'
+        || (p.scope === 'module' && activeModId && p.scopeId === activeModId)
+      ));
       const hasVerifiedSkillOverride = skillPrims.some((p) => p.source === 'verified');
 
       let defaultEffects = (skillCard && Array.isArray(skillCard.effects)) ? skillCard.effects : [];

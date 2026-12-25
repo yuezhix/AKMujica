@@ -302,6 +302,9 @@
     playbooksList: [],
     playbook: null,
     simResult: null,
+    stabilityReport: null,
+    undoStack: [],
+    redoStack: [],
     simSeq: 0,
     selectedUnitId: null,
     selectedActionId: null,
@@ -1553,8 +1556,10 @@
       else nextIdx = Math.max(0, Math.min(states.length - 1, nextIdx));
       b.moduleId = states[nextIdx].moduleId;
       b.moduleLevel = states[nextIdx].moduleLevel;
+      op.moduleId = b.moduleId;
     }
 
+    pushUndoSnapshot('调整干员练度/模组');
     delete op.stats;
     await resolveUnitStats(op);
     updateSquadRowInPlace(op.unitId);
@@ -1788,7 +1793,10 @@
 
     $('btn-pop-skill').addEventListener('click', async () => {
       if (!S.popoverUnitId || !S.playbook) return;
+      pushUndoSnapshot('添加开技节点');
       const uid = S.popoverUnitId;
+      const op = playbookOps().find((o) => o.unitId === uid);
+      const sIdx = (op && ((op.build && op.build.skillIndex) || op.skillIndex)) || 1;
       const f = Math.round(S.playheadFrame);
       const actions = (S.playbook.actions = S.playbook.actions || []);
       const newId = `sk_${Date.now().toString(36).slice(-4)}`;
@@ -1796,6 +1804,7 @@
         id: newId,
         unitId: uid,
         action: 'skill',
+        skillIndex: sIdx,
         intent: { kind: 'READY_ON_SP', notBefore: f },
         autoPause: true,
       });
@@ -1803,11 +1812,12 @@
       closeMapPopover();
       await runSimulation();
       renderActionListMini();
-      toast(`已添加 ${opDisplayName(uid)} 开技节点 (不早于 F${f})`, 'ok');
+      toast(`已添加 ${opDisplayName(uid)} ${sIdx}技节点（不早于 ${f}帧）`, 'ok');
     });
 
     $('btn-pop-retreat').addEventListener('click', async () => {
       if (!S.popoverUnitId || !S.playbook) return;
+      pushUndoSnapshot('添加撤退节点');
       const uid = S.popoverUnitId;
       const f = Math.round(S.playheadFrame);
       const actions = (S.playbook.actions = S.playbook.actions || []);
@@ -1823,7 +1833,7 @@
       closeMapPopover();
       await runSimulation();
       renderActionListMini();
-      toast(`已添加 ${opDisplayName(uid)} 撤退节点 @F${f}`, 'ok');
+      toast(`已添加 ${opDisplayName(uid)} 撤退节点 @${f}帧`, 'ok');
     });
 
     $('btn-pop-pause').addEventListener('click', async () => {
@@ -1833,6 +1843,7 @@
         toast('该干员暂无动作节点，先拖上地图或点击开技', 'warn');
         return;
       }
+      pushUndoSnapshot('切换停帧点');
       act.autoPause = !act.autoPause;
       refreshMapPopoverContent(S.popoverUnitId);
       renderActionListMini();
@@ -1843,6 +1854,7 @@
     document.querySelectorAll('.pop-dir-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (!S.popoverUnitId) return;
+        pushUndoSnapshot('调整朝向');
         const dir = btn.dataset.dir;
         const op = playbookOps().find((o) => o.unitId === S.popoverUnitId);
         if (op) op.direction = dir;
@@ -1853,10 +1865,124 @@
     });
   }
 
+  // ==================== Undo / Redo, One-Click Stability Check & CN Text Axis Copy ====================
+  function updateUndoBtnState() {
+    const btn = $('btn-undo-pb');
+    if (btn) btn.disabled = !S.undoStack.length;
+  }
+
+  function pushUndoSnapshot(label) {
+    if (!S.playbook) return;
+    S.undoStack.push({ label: label || '编辑', snapshot: deepClone(S.playbook) });
+    if (S.undoStack.length > 30) S.undoStack.shift();
+    S.redoStack.length = 0;
+    updateUndoBtnState();
+  }
+
+  async function undoPlaybook() {
+    if (!S.undoStack.length || !S.playbook) { toast('没有可撤销的操作', 'warn'); return; }
+    S.redoStack.push({ label: '重做', snapshot: deepClone(S.playbook) });
+    const entry = S.undoStack.pop();
+    S.playbook = entry.snapshot;
+    updateUndoBtnState();
+    renderSquadList();
+    renderActionListMini();
+    await renderCockpitMap();
+    await runSimulation();
+    if (S.selectedActionId) selectActionForEdit(S.selectedActionId);
+    toast(`已撤销：${entry.label}`, 'ok');
+  }
+
+  async function redoPlaybook() {
+    if (!S.redoStack.length || !S.playbook) { toast('没有可重做的操作', 'warn'); return; }
+    S.undoStack.push({ label: '撤销重做', snapshot: deepClone(S.playbook) });
+    const entry = S.redoStack.pop();
+    S.playbook = entry.snapshot;
+    updateUndoBtnState();
+    renderSquadList();
+    renderActionListMini();
+    await renderCockpitMap();
+    await runSimulation();
+    if (S.selectedActionId) selectActionForEdit(S.selectedActionId);
+    toast('已重做修改', 'ok');
+  }
+
+  async function runOneClickStabilityCheck() {
+    if (!api || !S.playbook) { toast('桌面端未就绪，无法执行容错扫描', 'warn'); return; }
+    const btn = $('btn-stability-check');
+    if (btn) btn.textContent = '扫描中…';
+    try {
+      const rep = await api.sandboxCall('evaluatePlaybookStability', {
+        includeSquadCoverage: false,
+        maxProbedActions: 12,
+      });
+      S.stabilityReport = rep;
+      renderDiagnostics();
+      setRightPaneOpen(true, 'inspector', 'diag');
+      if (rep && rep.passed) {
+        const deadCnt = rep.frameSlack ? rep.frameSlack.deadWindow1f.length : 0;
+        toast(`成轴率 ${rep.grade} 级（${rep.firstClearScore}分）· ${deadCnt ? `${deadCnt} 个1帧死窗` : '无1帧死窗'}`, deadCnt ? 'warn' : 'ok');
+      } else {
+        toast('当前轴未通过基准验真，请先修复违例后再测容错', 'err');
+      }
+    } catch (err) {
+      toast(`容错体检失败：${err.message || err}`, 'err');
+    } finally {
+      if (btn) btn.textContent = '容错';
+    }
+  }
+
+  async function copyCnTextAxis() {
+    if (!S.playbook || !S.simResult) { toast('请先完成仿真后再复制文本轴', 'warn'); return; }
+    const dirArrow = { UP: '↑', DOWN: '↓', LEFT: '←', RIGHT: '→' };
+    const tl = (S.simResult.compiledTimeline || []).filter((e) => e.action === 'deploy' || e.action === 'skill' || e.action === 'retreat' || e.action === 'cancel_skill');
+    const actMap = new Map(((S.playbook && S.playbook.actions) || []).map((a) => [a.id, a]));
+    const dpAt = (frame) => {
+      const curve = S.simResult.dpCurve || [];
+      let val = (S.playbook.stage && S.playbook.stage.options && S.playbook.stage.options.initialCost) || 10;
+      for (const p of curve) { if (p.frame <= frame) val = p.dp; else break; }
+      return val;
+    };
+    const scoreTxt = $('telemetry-score') ? $('telemetry-score').textContent : '';
+    const header = [
+      `【${S.playbook.name || '未命名轴'}】${scoreTxt ? ` ${scoreTxt}` : ''}`,
+      `编队：${playbookOps().map((o) => {
+        const b = o.build || {};
+        const sIdx = b.skillIndex || o.skillIndex || 1;
+        return `${opDisplayName(o.unitId)}(潜${b.potential || 6}/${sIdx}技)`;
+      }).join('、')}`,
+      '---',
+    ];
+    const lines = tl.map((ev) => {
+      const f = Math.round(Number(ev.frame || 0));
+      const sec = (f / 30).toFixed(2);
+      const mm = String(Math.floor(f / 1800)).padStart(2, '0');
+      const ss = ((f % 1800) / 30).toFixed(2).padStart(5, '0');
+      const op = playbookOps().find((o) => o.unitId === ev.unitId);
+      const act = ev.actionId ? actMap.get(ev.actionId) : null;
+      const sIdx = (act && act.skillIndex) || (op && ((op.build && op.build.skillIndex) || op.skillIndex)) || 1;
+      const actStr = ev.action === 'skill' ? `${sIdx}技` : (ACTION_ZH[ev.action] || ev.action);
+      const tile = (act && act.tile) || (op && op.tile);
+      const posStr = ev.action === 'deploy' && Array.isArray(tile)
+        ? ` [${tile[0]},${tile[1]}]${dirArrow[String((op && op.direction) || 'RIGHT').toUpperCase()] || ''}`
+        : '';
+      const pauseStr = act && act.autoPause ? ' ★停帧' : '';
+      return `${mm}:${ss} (${f}帧/${sec}秒) [${dpAt(f)}费] ${opDisplayName(ev.unitId)} ${actStr}${posStr}${pauseStr}`;
+    });
+    const text = header.concat(lines).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(`已复制国服精简文字轴（共 ${lines.length} 动）到剪贴板`, 'ok');
+    } catch (_) {
+      toast('剪贴板写入受限，请改用「实战 → 导出」', 'warn');
+    }
+  }
+
   // ==================== Direct Timeline Horizontal Drag Authoring ====================
   async function handleTimelineActionDrag(actionId, newFrame, deltaFrames) {
     const a = (S.playbook && S.playbook.actions || []).find((x) => x.id === actionId);
     if (!a) return;
+    pushUndoSnapshot(`拖动 ${opDisplayName(a.unitId)} 节点`);
     a.intent = a.intent || { kind: 'FIXED_FRAME', frame: newFrame };
     const k = a.intent.kind || 'FIXED_FRAME';
     if (k === 'FIXED_FRAME') {
@@ -1869,7 +1995,7 @@
     await runSimulation();
     renderActionListMini();
     if (S.selectedActionId === actionId) selectActionForEdit(actionId);
-    toast(`已拖动 ${opDisplayName(a.unitId)} ${ACTION_ZH[a.action] || a.action} → F${Math.round(newFrame)}`, 'ok');
+    toast(`已拖动 ${opDisplayName(a.unitId)} ${ACTION_ZH[a.action] || a.action} → ${Math.round(newFrame)}帧`, 'ok');
   }
 
   // ==================== Map Drop Handling (Squad Dock -> Map Tile) ====================
@@ -1922,21 +2048,34 @@
 
       const op = playbookOps().find((o) => o.unitId === drag.unitId);
       if (!op) return;
+      // Prevent stacking two operators on the exact same tile
+      const occupant = playbookOps().find((o) => o.unitId !== op.unitId && Array.isArray(o.tile) && Number(o.tile[0]) === tile.col && Number(o.tile[1]) === tile.row);
+      if (occupant) {
+        S.tacticalMap.triggerInvalidShake(tile.col, tile.row);
+        toast(`落子拦截：(${tile.col},${tile.row}) 已有「${opDisplayName(occupant.unitId)}」占格`, 'err');
+        return;
+      }
+
+      pushUndoSnapshot(`调整 ${drag.nameZh} 站位`);
       op.tile = [tile.col, tile.row];
       if (!op.direction) op.direction = 'RIGHT';
 
       const actions = (S.playbook.actions = S.playbook.actions || []);
-      const hasDeploy = actions.some((a) => a.unitId === op.unitId && a.action === 'deploy');
-      if (!hasDeploy) {
+      const existingDeploys = actions.filter((a) => a.unitId === op.unitId && a.action === 'deploy');
+      if (!existingDeploys.length) {
         const depId = `dep_${Date.now().toString(36).slice(-4)}`;
         actions.push({
           id: depId,
           unitId: op.unitId,
           action: 'deploy',
+          tile: [tile.col, tile.row],
           intent: { kind: 'ASAP_ON_DP', notBefore: Math.round(S.playheadFrame) },
           autoPause: false,
         });
         S.selectedActionId = depId;
+      } else {
+        // Keep deploy action tile in sync with operator tile for HUD & exports
+        for (const da of existingDeploys) da.tile = [tile.col, tile.row];
       }
 
       S.selectedUnitId = op.unitId;
@@ -1999,10 +2138,10 @@
       statusItems.push(`<div class="diag-item ok"><strong>✓ 验真通过</strong> · ${Number(r.elapsedMs || 0).toFixed(2)}ms · 余费 ${r.metrics ? r.metrics.minDpMargin : '--'} 费</div>`);
     }
     for (const c of imm) {
-      statusItems.push(`<div class="diag-item err"><strong>[免疫冲突 F${c.frame}]</strong> ${esc(c.detail || `${opDisplayName(c.unitId)} -> ${c.enemyId} (${c.immunity})`)}</div>`);
+      statusItems.push(`<div class="diag-item err"><strong>[免疫冲突 ${c.frame}帧]</strong> ${esc(c.detail || `${opDisplayName(c.unitId)} -> ${c.enemyId} (${c.immunity})`)}</div>`);
     }
     for (const v of viols) {
-      statusItems.push(`<div class="diag-item ${v.severity === 'error' ? 'err' : 'warn'}"><strong>[${esc(v.type)} F${v.frame}]</strong> ${esc(v.detail || v.message || '')}</div>`);
+      statusItems.push(`<div class="diag-item ${v.severity === 'error' ? 'err' : 'warn'}"><strong>[${esc(v.type)} ${v.frame}帧]</strong> ${esc(v.detail || v.message || '')}</div>`);
     }
 
     const ctrlKillItems = [];
@@ -2026,13 +2165,30 @@
             <span class="order-idx mono">#${i + 1}</span>
             ${renderAvatarHtml(cid, { size: 20, showRarity: false })}
             <span class="flex-1">${esc(opDisplayName(d.unitId || cid))}</span>
-            <span class="mono muted-sm">F${d.frame} · -${d.cost}</span>
+            <span class="mono muted-sm">${d.frame}帧 · -${d.cost}费</span>
           </div>
         `;
       }).join('')}</div>`
       : '<div class="muted-sm">暂无部署事件</div>';
 
+    const stab = S.stabilityReport;
+    const stabHtml = stab && stab.passed
+      ? `<div class="drawer-section">
+          <div class="drawer-sec-head">
+            <span>首杀容错体检</span>
+            <span class="mono" style="color:${stab.firstClearScore >= 75 ? '#6ee7b7' : '#fbbf24'}">${esc(stab.grade)}级 · ${stab.firstClearScore}分</span>
+          </div>
+          <div class="diag-item ${stab.frameSlack && stab.frameSlack.deadWindow1f.length ? 'err' : 'ok'}">${esc(stab.summaryZh || '')}</div>
+          ${((stab.frameSlack && stab.frameSlack.nodes) || []).slice(0, 8).map((n) => `
+            <div class="diag-item ${n.isDeadWindow1f ? 'err' : (n.isTight ? 'warn' : 'ok')}">
+              <strong>${esc(opDisplayName(n.unitId))} ${esc(ACTION_ZH[n.action] || n.action)} (${n.baseFrame}帧)</strong> · 安全窗 ${n.slackFrames}帧（早-${n.earlierSafe}/晚+${n.laterSafe}）
+            </div>
+          `).join('')}
+        </div>`
+      : '';
+
     el.innerHTML = `
+      ${stabHtml}
       <div class="drawer-section">
         <div class="drawer-sec-head"><span>验真与告警</span><span class="mono muted-sm">${viols.length + imm.length}</span></div>
         ${statusItems.join('')}
@@ -2141,8 +2297,9 @@
     const nextId = `A${actions.length + 1}_${Date.now().toString(36).slice(-3)}`;
     const alreadyDeployed = actions.some((x) => x.unitId === unitId && x.action === 'deploy');
     const newAct = alreadyDeployed
-      ? { id: nextId, unitId, action: 'skill', intent: { kind: 'READY_ON_SP', notBefore: Math.round(S.playheadFrame) }, autoPause: true }
+      ? { id: nextId, unitId, action: 'skill', skillIndex: ((ops.find((o) => o.unitId === unitId) || {}).skillIndex || 1), intent: { kind: 'READY_ON_SP', notBefore: Math.round(S.playheadFrame) }, autoPause: true }
       : { id: nextId, unitId, action: 'deploy', intent: { kind: 'ASAP_ON_DP' }, autoPause: false };
+    pushUndoSnapshot('新增节点');
     actions.push(newAct);
     setRightPaneOpen(true, 'inspector', 'action');
     selectActionForEdit(nextId);
@@ -2161,6 +2318,7 @@
       if (!S.selectedActionId) { toast('请先选中一个动作节点', 'warn'); return; }
       const a = (S.playbook.actions || []).find((x) => x.id === S.selectedActionId);
       if (!a) return;
+      pushUndoSnapshot(`修改节点 ${a.id}`);
       a.unitId = $('ae-unit').value;
       a.action = $('ae-action').value;
       a.autoPause = $('ae-autopause').checked;
@@ -2193,6 +2351,7 @@
 
     $('btn-delete-action').addEventListener('click', async () => {
       if (!S.selectedActionId) return;
+      pushUndoSnapshot('删除节点');
       S.playbook.actions = (S.playbook.actions || []).filter((x) => x.id !== S.selectedActionId);
       S.selectedActionId = (S.playbook.actions[0] && S.playbook.actions[0].id) || null;
       await runSimulation();
@@ -2340,20 +2499,24 @@
         <div class="prim-list">
           ${(() => {
             const prims = (bundle && Array.isArray(bundle.primitives)) ? bundle.primitives : [];
-            const shown = prims.filter((p) => p.scope !== 'skill' || Number(p.skillIndex) === sIdx).slice(0, 8);
+            const activeModId = (op.build && op.build.moduleLevel > 0 && op.build.moduleId) ? String(op.build.moduleId) : null;
+            const shown = prims.filter((p) => p.scope !== 'skill' || Number(p.skillIndex) === sIdx).slice(0, 10);
             if (!shown.length) return '<div class="muted-sm">暂无结构化仿真原语，可在下方手工补充核验。</div>';
             const srcZh = { rule: '规则', llm_draft: 'AI草案', verified: '已核验' };
             const scopeZh = { skill: `${sIdx}技`, talent: '天赋', module: '模组' };
-            return shown.map((p) => `
-              <div class="mech-card">
+            return shown.map((p) => {
+              const isUnequippedMod = p.scope === 'module' && (!activeModId || p.scopeId !== activeModId);
+              return `
+              <div class="mech-card" style="${isUnequippedMod ? 'opacity:0.52' : ''}">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px">
-                  <strong style="color:#7dd3fc">${esc(p.primitiveZh || p.primitive)}</strong>
-                  <span class="mono muted-sm">${esc(scopeZh[p.scope] || p.scope)} · ${esc(srcZh[p.source] || '规则')}${p.rngRisk ? ' · ⚠随机' : ''}</span>
+                  <strong style="color:${isUnequippedMod ? '#94a3b8' : '#7dd3fc'}">${esc(p.primitiveZh || p.primitive)}</strong>
+                  <span class="mono muted-sm">${esc(scopeZh[p.scope] || p.scope)}${isUnequippedMod ? '(未装备)' : ''} · ${esc(srcZh[p.source] || '规则')}${p.rngRisk ? ' · ⚠随机' : ''}</span>
                 </div>
                 <div>${esc(p.labelZh || p.summaryZh || '')}</div>
                 ${(p.bbKeys && p.bbKeys.length) ? `<div class="muted-sm mono" style="margin-top:2px;font-size:10px">官表溯源：${esc(p.bbKeys.map(translateBbKey).join('、'))}</div>` : ''}
               </div>
-            `).join('');
+            `;
+            }).join('');
           })()}
         </div>
         <details style="margin-top:6px">
@@ -4099,6 +4262,43 @@
   }
 
   // ==================== Keyboard Shortcuts ====================
+  async function nudgeSelectedAction(delta) {
+    if (!S.selectedActionId || !S.playbook) return;
+    const a = (S.playbook.actions || []).find((x) => x.id === S.selectedActionId);
+    if (!a) return;
+    pushUndoSnapshot(`微调 ${opDisplayName(a.unitId)} ${delta > 0 ? '+' : ''}${delta}帧`);
+    a.intent = a.intent || { kind: 'FIXED_FRAME', frame: 0 };
+    const k = a.intent.kind || 'FIXED_FRAME';
+    if (k === 'FIXED_FRAME') {
+      a.intent.frame = Math.max(0, Math.round(Number(a.intent.frame || 0) + delta));
+    } else if (k === 'CHAIN_AFTER_SPAN' || k === 'RETREAT_AFTER_SKILL') {
+      a.intent.offsetFrames = Math.round(Number(a.intent.offsetFrames || 0) + delta);
+    } else {
+      const curF = ((S.simResult && S.simResult.compiledTimeline) || []).find((ev) => ev.actionId === a.id);
+      const base = a.intent.notBefore != null ? Number(a.intent.notBefore) : (curF ? Number(curF.frame) : 0);
+      a.intent.notBefore = Math.max(0, Math.round(base + delta));
+    }
+    await runSimulation();
+    renderActionListMini();
+    selectActionForEdit(a.id);
+    toast(`${opDisplayName(a.unitId)} ${ACTION_ZH[a.action] || a.action} ${delta > 0 ? '+' : ''}${delta}帧`, 'ok');
+  }
+
+  function jumpToAdjacentAction(dir) {
+    const tl = ((S.simResult && S.simResult.compiledTimeline) || [])
+      .filter((ev) => ev.actionId && (ev.action === 'deploy' || ev.action === 'skill' || ev.action === 'retreat' || ev.action === 'cancel_skill'))
+      .sort((a, b) => a.frame - b.frame);
+    if (!tl.length) return;
+    const curF = Math.round(S.playheadFrame);
+    const target = dir > 0
+      ? (tl.find((ev) => ev.frame > curF) || tl[0])
+      : ([...tl].reverse().find((ev) => ev.frame < curF) || tl[tl.length - 1]);
+    if (!target) return;
+    setPlaying(false);
+    setPlayheadFrame(target.frame);
+    selectActionForEdit(target.actionId);
+  }
+
   function bindKeyboardShortcuts() {
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
@@ -4107,9 +4307,27 @@
         hideFloatingTooltip();
         return;
       }
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (ctrl && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        const saveBtn = $('btn-save-playbook');
+        if (saveBtn) saveBtn.click();
+        return;
+      }
       const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (S.activeTab !== 'cockpit') return;
+
+      if (ctrl && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undoPlaybook();
+        return;
+      }
+      if (ctrl && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault();
+        redoPlaybook();
+        return;
+      }
 
       if (e.code === 'Space') {
         e.preventDefault();
@@ -4122,6 +4340,29 @@
         e.preventDefault();
         setPlaying(false);
         setPlayheadFrame(S.playheadFrame + (e.shiftKey ? 15 : 1));
+      } else if (e.key === '[') {
+        e.preventDefault();
+        jumpToAdjacentAction(-1);
+      } else if (e.key === ']') {
+        e.preventDefault();
+        jumpToAdjacentAction(1);
+      } else if (e.key === 'q' || e.key === 'Q') {
+        e.preventDefault();
+        nudgeSelectedAction(e.shiftKey ? -5 : -1);
+      } else if (e.key === 'e' || e.key === 'E') {
+        e.preventDefault();
+        nudgeSelectedAction(e.shiftKey ? 5 : 1);
+      } else if (e.key === 'p' || e.key === 'P') {
+        if (!S.selectedActionId || !S.playbook) return;
+        const a = (S.playbook.actions || []).find((x) => x.id === S.selectedActionId);
+        if (!a) return;
+        e.preventDefault();
+        pushUndoSnapshot('切换停帧点');
+        a.autoPause = !a.autoPause;
+        renderActionListMini();
+        if (S.timelineCanvas) S.timelineCanvas.dirty = true;
+        selectActionForEdit(a.id);
+        toast(`${opDisplayName(a.unitId)} ${ACTION_ZH[a.action] || a.action}：${a.autoPause ? '已开启自动停帧' : '已取消停帧'}`, 'ok');
       }
     });
   }
@@ -4195,6 +4436,12 @@
       S.timelineCanvas.setZoom(v);
     });
     $('btn-tl-reset').addEventListener('click', () => S.timelineCanvas.resetView());
+    const undoBtn = $('btn-undo-pb');
+    if (undoBtn) undoBtn.addEventListener('click', undoPlaybook);
+    const stabBtn = $('btn-stability-check');
+    if (stabBtn) stabBtn.addEventListener('click', runOneClickStabilityCheck);
+    const copyAxisBtn = $('btn-copy-text-axis');
+    if (copyAxisBtn) copyAxisBtn.addEventListener('click', copyCnTextAxis);
 
     // Topbar Stage, Title, PRTS.Map & Save
     $('stage-select').addEventListener('change', (e) => selectStage(e.target.value, true));

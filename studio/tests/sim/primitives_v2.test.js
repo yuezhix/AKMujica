@@ -203,4 +203,61 @@ describe('Bilingual Simulation Primitives (16 types + 473-operator dry-run gate)
       db.close();
     }
   });
+
+  it('strictly separates X / Y / Δ / α / β modules and binds ONLY the equipped contract module primitives', () => {
+    // 1. Branch mapping & contract filtering
+    assert.equal(sim.statSolver.moduleBranch('GUA-X'), 'X');
+    assert.equal(sim.statSolver.moduleBranch('GUA-Y'), 'Y');
+    assert.equal(sim.statSolver.moduleBranch('MSC-D'), 'Δ');
+    assert.equal(sim.statSolver.moduleBranch('ISW-A'), 'α');
+    assert.equal(sim.statSolver.moduleBranch('RA-A'), 'α');
+    assert.equal(sim.statSolver.moduleBranch('ISW-B'), 'β');
+
+    const filtered = sim.statSolver.filterContractModules([
+      { equipId: 'm_orig', typeName: 'ORIGINAL' },
+      { equipId: 'm_x', typeName: 'MSC-X' },
+      { equipId: 'm_y', typeName: 'MSC-Y' },
+      { equipId: 'm_d', typeName: 'MSC-D' },
+      { equipId: 'm_alpha', typeName: 'ISW-A' },
+      { equipId: 'm_ra', typeName: 'RA-A' },
+      { equipId: 'm_so', typeName: 'SO-A' },
+    ]);
+    assert.deepEqual(filtered.map((m) => `${m.equipId}:${m.branch}`), ['m_x:X', 'm_y:Y', 'm_d:Δ']);
+
+    // 2. Real DB hydration strictly binds ONLY the equipped moduleId (never mixes X/Y/Δ or unequipped modules)
+    const db = openClientDb({ dbPath: CLIENT_DB_PATH });
+    try {
+      // Find a real DB operator that has >= 2 contract-valid module primitives across different equipIds
+      const allPrims = db.listAllOperatorPrimitives().filter((p) => p.scope === 'module');
+      const byChar = new Map();
+      for (const p of allPrims) {
+        if (!byChar.has(p.charId)) byChar.set(p.charId, new Set());
+        byChar.get(p.charId).add(p.scopeId);
+      }
+      const multiModEntry = [...byChar.entries()].find(([, mods]) => mods.size >= 2);
+      assert.ok(multiModEntry, 'expected at least one multi-module operator with compiled module primitives');
+      const [charId, modSet] = multiModEntry;
+      const [modA, modB] = [...modSet];
+
+      const makePb = (moduleId, moduleLevel) => ({
+        stage: { options: { initialCost: 20, maxCost: 99, costIncreaseTime: 1, moveMultiplier: 0.5 }, runes: [] },
+        operators: [{ unitId: charId, charId, tile: [3, 3], build: { elite: 2, level: 90, potential: 6, skillIndex: 3, skillLevel: 10, moduleId, moduleLevel } }],
+        enemies: [],
+        actions: [],
+      });
+
+      const hNone = db.hydratePlaybookForSim(makePb(null, 0));
+      assert.equal((hNone.operators[0].talentEffects || []).filter((e) => e.scope === 'module').length, 0);
+
+      const hModA = db.hydratePlaybookForSim(makePb(modA, 3));
+      const modPrimsA = (hModA.operators[0].talentEffects || []).filter((e) => e.scope === 'module');
+      assert.ok(modPrimsA.length > 0 && modPrimsA.every((e) => e.scopeId === modA));
+
+      const hModB = db.hydratePlaybookForSim(makePb(modB, 3));
+      const modPrimsB = (hModB.operators[0].talentEffects || []).filter((e) => e.scope === 'module');
+      assert.ok(modPrimsB.length > 0 && modPrimsB.every((e) => e.scopeId === modB));
+    } finally {
+      db.close();
+    }
+  });
 });
