@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: mujica-asset:; connect-src 'none';" />
+  <title>Mujica 危机合约战术工作台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ==================== Slim 58px Left Icon Rail (3 Clean Workspaces) ==================== -->
+    <aside class="icon-rail" aria-label="主导航">
+      <div class="rail-brand" id="rail-brand-tip" title="Mujica 危机合约工作台 · 离线战术库">
+        <span class="brand-gem" aria-hidden="true"></span>
+      </div>
+
+      <nav class="rail-nav" role="tablist" aria-label="工作区切换">
+        <button class="rail-btn active" data-tab="cockpit" role="tab" aria-selected="true" title="作战台 — 上大地图 + 下时间轴同屏联动">
+          <svg class="rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="10" rx="2" />
+            <path d="M3 17h18" />
+            <circle cx="9" cy="17" r="2" fill="currentColor" stroke="none" />
+            <path d="M6 21h12" />
+          </svg>
+          <span class="rail-lbl">作战台</span>
+        </button>
+
+        <button class="rail-btn" data-tab="roster" role="tab" aria-selected="false" title="双层压配与 50 号筛号矩阵">
+          <svg class="rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" />
+            <path d="M16 11l2 2 4-4" />
+          </svg>
+          <span class="rail-lbl">筛号</span>
+        </button>
+
+        <button class="rail-btn" data-tab="runtime" role="tab" aria-selected="false" title="MuMu 12 悬浮窗、费用尺与工具通道">
+          <svg class="rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="14" rx="2" />
+            <polygon points="10,8.5 15.5,11 10,13.5" fill="currentColor" stroke="none" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+          </svg>
+          <span class="rail-lbl">实战</span>
+        </button>
+      </nav>
+
+      <div class="rail-divider" aria-hidden="true"></div>
+
+      <div class="rail-utils">
+        <button id="btn-open-import" class="rail-util-btn" title="三通道极速导入（拖入 / 文件 / 剪贴板粘贴）">
+          <svg class="rail-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12" />
+            <polyline points="7 10 12 15 17 10" />
+            <path d="M4 19h16" />
+          </svg>
+          <span>导入</span>
+        </button>
+
+        <button id="btn-export-akpack" class="rail-util-btn" title="导出几十 KB 便携热更包 (.akpack) 发群同步">
+          <svg class="rail-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V3" />
+            <polyline points="7 8 12 3 17 8" />
+            <path d="M4 19h16" />
+          </svg>
+          <span>热更包</span>
+        </button>
+
+        <button id="btn-save-playbook" class="rail-util-btn" title="安全保存当前战术轴到本地目录">
+          <svg class="rail-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+          <span>保存</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== Main Column (48px Topbar + Flex Workspace + 22px Whisper Footer) ==================== -->
+    <div class="main-column">
+      <!-- Minimal 48px Top Bar (Strictly 3 Clean Groups) -->
+      <header class="topbar">
+        <!-- Group 1: Stage Dropdown + Playbook Name + PRTS.Map Link Icon -->
+        <div class="topbar-left">
+          <select id="stage-select" class="select-pill stage-select" title="切换当前作战关卡"></select>
+          <input id="playbook-name-input" class="playbook-title-input" type="text" placeholder="未命名课题轴" title="点击修改课题轴名称" />
+          <button id="btn-prts-map" class="icon-btn" title="在浏览器中打开地图视野对照页" aria-label="打开地图视野页">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" y1="14" x2="21" y2="3" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Group 2: Compact Playback & Telemetry Pill -->
+        <div class="topbar-center">
+          <div class="telemetry-capsule">
+            <button id="btn-top-play" class="capsule-play-btn" title="播放 / 暂停 (空格键)" aria-label="播放或暂停">
+              <span id="top-play-glyph">▶</span>
+              <span id="top-playhead-clock" class="mono">00:18.00 · 540帧</span>
+            </button>
+            <span class="capsule-div" aria-hidden="true"></span>
+            <button id="telemetry-pill" class="capsule-telemetry-btn" title="点击打开诊断与部署顺序详情">
+              <span id="telemetry-dot" class="t-dot pass"></span>
+              <span id="telemetry-status" class="t-status">就绪</span>
+              <span id="telemetry-ms" class="mono muted-val">--ms</span>
+              <span class="t-sep">|</span>
+              <span id="telemetry-dp" class="mono">余费 --</span>
+              <span class="t-sep">|</span>
+              <span id="telemetry-score" class="mono amber">词条 0分</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Group 3: 1-Click MuMu 12 Connect + HUD CTA -->
+        <div class="topbar-right">
+          <button id="btn-open-hud" class="btn-hud-cta" title="自动连接 MuMu 12、启动费用尺并打开下一动悬浮窗">
+            <span class="cta-pulse" aria-hidden="true"></span>
+            <span id="top-hud-cta-label">连 MuMu 开悬浮窗</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Non-Electron Read-Only Banner -->
+      <div id="readonly-banner" class="readonly-banner hidden">
+        当前在浏览器只读预览模式下运行（未检测到桌面端接口），仅展示本地演示数据。
+      </div>
+
+      <!-- ==================== Main Content Stage ==================== -->
+      <main class="workspace">
+        <!-- ==================== WORKSPACE 1: 作战台 (Unified Big Map + Compact Timeline + Short Rune Strip) ==================== -->
+        <section id="tab-cockpit" class="tab-pane active" data-tab-pane="cockpit">
+          <div id="cockpit-layout" class="cockpit-layout">
+            <!-- Left Pane (236px): Slim Avatar + Real Skill Icon Squad Dock -->
+            <aside class="squad-dock">
+              <div class="strip-head">
+                <div class="strip-title-row">
+                  <span class="strip-title">编队</span>
+                  <span id="squad-count-badge" class="count-pill mono">0/13</span>
+                </div>
+                <select id="playbook-select" class="select-subtle" title="切换已保存课题轴"></select>
+              </div>
+
+              <div class="search-wrap">
+                <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <line x1="20" y1="20" x2="16.2" y2="16.2" />
+                </svg>
+                <input id="op-search-input" class="input-search" type="text" autocomplete="off"
+                  placeholder="搜索干员/外号..." />
+                <div id="op-search-results" class="search-dropdown hidden"></div>
+              </div>
+
+              <div id="squad-list" class="squad-list"></div>
+            </aside>
+
+            <!-- Center Main Area: Vertical Split — Top ~56% Big High-Contrast 3D Map + Bottom ~44% Compact Icon Timeline -->
+            <div id="cockpit-center" class="cockpit-center">
+              <!-- TOP HALF: BIG HIGH-CONTRAST 3D-FEELING ARKNIGHTS TACTICAL MAP -->
+              <div id="map-pane" class="map-pane">
+                <div id="tactical-map-wrap" class="tactical-map-wrap">
+                  <canvas id="tactical-map-canvas"></canvas>
+
+                  <!-- Top-Left Floating Map Tools (Routes / Channels / Draw / Enemy Range) -->
+                  <div class="map-float-tl">
+                    <select id="map-route-mode" class="map-pill-select" title="路线密度">
+                      <option value="clean" selected>精简路线</option>
+                      <option value="single">选路线</option>
+                      <option value="all_faint">全部淡显</option>
+                      <option value="off">隐藏</option>
+                    </select>
+                    <select id="map-route-select" class="map-pill-select hidden" title="单条路线"></select>
+                    <button id="btn-map-channels" class="map-pill-btn active" type="button" title="显示/隐藏 A/B 对应通道连线">通道线</button>
+                    <button id="btn-map-draw" class="map-pill-btn" type="button" title="在地图上拖动划线标箭头（右键撤销）">划线</button>
+                    <button id="btn-map-clear-lines" class="map-pill-btn danger hidden" type="button" title="清除所画线条">清线</button>
+                    <button id="btn-map-enemy-ranges" class="map-pill-btn" type="button" title="常驻显示场上所有远程敌人攻击范围">敌射程</button>
+                    <span id="map-move-mult" class="map-hud-pill mono">移速×0.5</span>
+                  </div>
+
+                  <!-- Top-Right Live Tile Readout (Empty When Idle) -->
+                  <div class="map-float-tr">
+                    <span id="map-tile-info" class="map-hud-pill mono subtle hidden"></span>
+                  </div>
+
+                  <!-- Bottom-Left Floating Playback Capsule -->
+                  <div class="map-float-bl">
+                    <button id="btn-step-back" class="play-step-btn mono" title="上一帧 (←)">◀ -1帧</button>
+                    <button id="btn-play-toggle" class="play-main-btn" title="播放 / 暂停 (空格键)">
+                      <span id="map-play-glyph">▶</span>
+                      <span id="map-play-label">播放</span>
+                    </button>
+                    <button id="btn-step-fwd" class="play-step-btn mono" title="下一帧 (→)">+1帧 ▶</button>
+                    <span class="play-sep"></span>
+                    <span id="map-clock-readout" class="play-clock mono">00:18.00 · 540帧</span>
+                    <span class="play-sep"></span>
+                    <span id="map-dp-readout" class="play-dp mono">-- 费</span>
+                  </div>
+
+                  <!-- Floating Quick-Action Popover (Anchored Next to Clicked Deployed Operator Tile) -->
+                  <div id="map-op-popover" class="map-op-popover hidden" role="dialog" aria-label="干员快捷操作">
+                    <div class="pop-head">
+                      <div id="pop-op-avatar" class="pop-op-avatar"></div>
+                      <div class="pop-op-meta">
+                        <span id="pop-op-name" class="pop-op-name">干员</span>
+                        <span id="pop-op-tile" class="pop-op-tile mono">(0,0)</span>
+                      </div>
+                      <button id="btn-pop-info" class="pop-icon-btn" title="查看干员面板、数值参数与机制">ⓘ</button>
+                      <button id="btn-pop-close" class="pop-icon-btn" title="关闭">×</button>
+                    </div>
+                    <div class="pop-actions">
+                      <button id="btn-pop-skill" class="pop-btn primary" title="在当前播放帧开技">
+                        <span id="pop-skill-icon-slot" class="pop-skill-ico"></span>
+                        <span>开技</span>
+                      </button>
+                      <button id="btn-pop-retreat" class="pop-btn" title="在当前播放帧撤退">撤退</button>
+                      <button id="btn-pop-pause" class="pop-btn" title="切换该干员最近节点的自动停帧">⏸ 停帧</button>
+                    </div>
+                    <div class="pop-dir-row" role="group" aria-label="调整朝向">
+                      <span class="pop-dir-lbl">朝向</span>
+                      <button class="pop-dir-btn" data-dir="UP" title="朝上">↑</button>
+                      <button class="pop-dir-btn" data-dir="DOWN" title="朝下">↓</button>
+                      <button class="pop-dir-btn" data-dir="LEFT" title="朝左">←</button>
+                      <button class="pop-dir-btn" data-dir="RIGHT" title="朝右">→</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Draggable Horizontal Splitter -->
+              <div id="cockpit-splitter" class="cockpit-splitter" title="上下拖动调整地图与时间轴比例" role="separator" aria-orientation="horizontal">
+                <span class="splitter-grip" aria-hidden="true"></span>
+              </div>
+
+              <!-- BOTTOM HALF: COMPACT ICON-FIRST 60FPS TIMELINE -->
+              <div id="timeline-pane" class="timeline-pane">
+                <div class="timeline-head">
+                  <div class="canvas-legend">
+                    <span id="metric-total-frames" class="mono muted-val">0帧</span>
+                    <span id="metric-vanguard-dp" class="ribbon-chip mono hidden">先锋 --</span>
+                    <span id="ribbon-summary-text" class="tl-status-chip">就绪</span>
+                  </div>
+                  <div class="canvas-controls">
+                    <label class="zoom-ctl" title="缩放时间轴">
+                      <input id="tl-zoom" type="range" min="10" max="110" step="2" value="28" />
+                      <span id="tl-zoom-val" class="mono muted-val">28</span>
+                    </label>
+                    <button id="btn-tl-reset" class="btn-ghost-xs">适应</button>
+                    <button id="btn-add-action" class="btn-ghost-xs accent" title="新增节点">+ 节点</button>
+                    <button id="btn-ribbon-diag" class="btn-ghost-xs" title="诊断与部署序">
+                      诊断 <span id="diag-badge" class="pill-count mono">0</span>
+                    </button>
+                    <button id="btn-toggle-right-pane" class="btn-ghost-xs active" title="词条与详情">词条</button>
+                  </div>
+                </div>
+
+                <div id="timeline-canvas-wrap" class="timeline-canvas-wrap">
+                  <canvas id="timeline-canvas"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Pane (264px, collapsible): Compact Short-Badge Crisis Rune Strip & On-Demand Inspector -->
+            <aside id="right-pane" class="right-pane" aria-label="危机词条与详情">
+              <div class="right-pane-head">
+                <div class="seg-tabs" role="tablist">
+                  <button class="seg-tab active" data-rtab="runes" role="tab">
+                    词条 <span id="crisis-total-score" class="tab-score mono">0分</span>
+                  </button>
+                  <button class="seg-tab" data-rtab="inspector" role="tab">详情</button>
+                </div>
+                <button id="btn-close-right-pane" class="icon-btn sm" title="收起右侧面板" aria-label="收起右侧面板">×</button>
+              </div>
+
+              <!-- Right View 1: Compact Short-Badge Crisis Runes + Stage Enemy Portraits -->
+              <div id="rtab-runes" class="right-tab-pane active">
+                <div class="rune-bar">
+                  <select id="crisis-season-select" class="select-subtle flex-1" title="切换危机赛季"></select>
+                  <button id="btn-clear-runes" class="btn-ghost-xs">清空</button>
+                  <button id="btn-toggle-manual-rune" class="btn-amber-xs">+手工</button>
+                </div>
+
+                <form id="manual-rune-form" class="manual-rune-form hidden">
+                  <div class="field-grid-2">
+                    <input id="mr-key" class="field-ctrl mono" type="text" placeholder="词条键名" required />
+                    <input id="mr-score" class="field-ctrl mono" type="number" min="0" max="100" value="2" placeholder="分" />
+                  </div>
+                  <div class="field-grid-2">
+                    <input id="mr-mutex" class="field-ctrl mono" type="text" placeholder="互斥组" />
+                    <input id="mr-enemy" class="field-ctrl mono" type="text" placeholder="目标敌人ID" />
+                  </div>
+                  <input id="mr-bb" class="field-ctrl mono" type="text" placeholder='参数如 {"max_hp":1.5,"atk":1.2}' />
+                  <div class="row-gap">
+                    <input id="mr-desc" class="field-ctrl flex-1" type="text" placeholder="词条说明（应急录入）" />
+                    <button type="submit" class="btn btn-primary btn-xs">添加</button>
+                  </div>
+                </form>
+
+                <div id="crisis-rune-list" class="rune-badge-grid"></div>
+
+                <!-- Compact Stage Enemy Portrait Strip -->
+                <div class="enemy-strip-section">
+                  <div class="enemy-strip-head">
+                    <span>关卡敌人</span>
+                    <span id="map-enemy-count" class="count-pill mono">0</span>
+                  </div>
+                  <div id="map-enemy-list" class="enemy-portrait-strip"></div>
+                </div>
+              </div>
+
+              <!-- Right View 2: On-Demand Inspector (Operator / Action / Diagnostics) -->
+              <div id="rtab-inspector" class="right-tab-pane">
+                <div class="inspector-subbar" role="tablist">
+                  <button class="mini-subtab active" data-subtab="operator" role="tab">干员</button>
+                  <button class="mini-subtab" data-subtab="action" role="tab">节点</button>
+                  <button class="mini-subtab" data-subtab="diag" role="tab">诊断</button>
+                </div>
+
+                <div class="drawer-body">
+                  <!-- Inspector Subtab 1: Operator Panel, Blackboard, Preset & PRTS Mechanics -->
+                  <div id="subtab-operator" class="subtab-pane active">
+                    <div id="operator-inspector-content" class="drawer-stack">
+                      <div class="empty-hint">点击左侧干员或地图干员弹出条 ⓘ 查看面板、技能参数、预设卡与机制详情。</div>
+                    </div>
+                  </div>
+
+                  <!-- Inspector Subtab 2: Action Intent Editor -->
+                  <div id="subtab-action" class="subtab-pane">
+                    <div class="drawer-stack">
+                      <div class="drawer-section">
+                        <div class="drawer-sec-head">
+                          <span>意图节点列表</span>
+                          <button id="btn-add-action-drawer" class="btn-link">+ 新增</button>
+                        </div>
+                        <div id="action-list-mini" class="action-list-mini"></div>
+                      </div>
+
+                      <div class="drawer-section">
+                        <div class="drawer-sec-head">
+                          <span id="action-editor-heading">编辑所选节点</span>
+                        </div>
+                        <form id="action-editor-form" class="drawer-form">
+                          <div class="field-grid-2">
+                            <label class="field">
+                              <span>干员</span>
+                              <select id="ae-unit" class="field-ctrl"></select>
+                            </label>
+                            <label class="field">
+                              <span>动作类型</span>
+                              <select id="ae-action" class="field-ctrl">
+                                <option value="deploy">部署</option>
+                                <option value="skill">开技能</option>
+                                <option value="retreat">撤退</option>
+                                <option value="cancel_skill">手动关技</option>
+                              </select>
+                            </label>
+                          </div>
+
+                          <label class="field">
+                            <span>意图触发器</span>
+                            <select id="ae-intent-kind" class="field-ctrl">
+                              <option value="ASAP_ON_DP">费够即下</option>
+                              <option value="READY_ON_SP">好技即开</option>
+                              <option value="READY_ON_CHARGE_K">满层充能即开</option>
+                              <option value="INTERCEPT_AT_TILE">敌人到格拦截</option>
+                              <option value="CHAIN_AFTER_SPAN">无缝接控/接力</option>
+                              <option value="RETREAT_AFTER_SKILL">技能完即撤</option>
+                              <option value="RETREAT_AFTER_N_HITS">打满数刀即撤</option>
+                              <option value="FIXED_FRAME">绝对固定帧</option>
+                            </select>
+                          </label>
+
+                          <div id="ae-dynamic-fields" class="field-grid-2">
+                            <label class="field" data-field="frame">
+                              <span>固定帧</span>
+                              <input id="ae-frame" type="number" min="0" step="1" class="field-ctrl mono" />
+                            </label>
+                            <label class="field" data-field="notBefore">
+                              <span>不早于帧</span>
+                              <input id="ae-not-before" type="number" min="0" step="1" class="field-ctrl mono" placeholder="可选" />
+                            </label>
+                            <label class="field" data-field="k">
+                              <span>充能层数</span>
+                              <input id="ae-k" type="number" min="1" max="5" step="1" class="field-ctrl mono" value="1" />
+                            </label>
+                            <label class="field" data-field="enemyId">
+                              <span>拦截目标编号</span>
+                              <input id="ae-enemy" type="text" class="field-ctrl mono" placeholder="如 enemy_1" />
+                            </label>
+                            <label class="field" data-field="tile">
+                              <span>拦截坐标 列,行</span>
+                              <input id="ae-tile" type="text" class="field-ctrl mono" placeholder="5,3" />
+                            </label>
+                            <label class="field" data-field="leadFrames">
+                              <span>提前帧</span>
+                              <input id="ae-lead" type="number" min="0" step="1" class="field-ctrl mono" value="0" />
+                            </label>
+                            <label class="field" data-field="afterActionId">
+                              <span>前置动作编号</span>
+                              <input id="ae-after-action" type="text" class="field-ctrl mono" placeholder="如 A1" />
+                            </label>
+                            <label class="field" data-field="span">
+                              <span>衔接窗口</span>
+                              <select id="ae-span" class="field-ctrl">
+                                <option value="control">控制结束</option>
+                                <option value="skill">技能结束</option>
+                              </select>
+                            </label>
+                            <label class="field" data-field="offsetFrames">
+                              <span>偏移帧</span>
+                              <input id="ae-offset" type="number" step="1" class="field-ctrl mono" value="0" />
+                            </label>
+                            <label class="field" data-field="n">
+                              <span>攻击次数</span>
+                              <input id="ae-hits-n" type="number" min="1" step="1" class="field-ctrl mono" value="3" />
+                            </label>
+                            <label class="field" data-field="cancelAfterFrames">
+                              <span>自动关技帧数</span>
+                              <input id="ae-cancel-after" type="number" min="0" step="1" class="field-ctrl mono" placeholder="可选" />
+                            </label>
+                          </div>
+
+                          <label class="chk-row">
+                            <input id="ae-autopause" type="checkbox" />
+                            <span>设为 MuMu 12 自动暂停点</span>
+                          </label>
+
+                          <div class="form-footer">
+                            <button type="submit" class="btn btn-primary btn-sm flex-1">应用并重算</button>
+                            <button type="button" id="btn-delete-action" class="btn btn-danger-ghost btn-sm">删除</button>
+                          </div>
+                        </form>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Inspector Subtab 3: Diagnostics & Deploy Order -->
+                  <div id="subtab-diag" class="subtab-pane">
+                    <div id="diag-content" class="drawer-stack"></div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ==================== WORKSPACE 2: 筛号 (Dual-Layer Downgrade + 50-Account Matcher) ==================== -->
+        <section id="tab-roster" class="tab-pane" data-tab-pane="roster">
+          <div class="roster-layout">
+            <section class="probe-strip">
+              <div class="probe-top-row">
+                <div class="probe-title-wrap">
+                  <h2 class="sec-title">双层压配探底</h2>
+                  <span id="probe-elapsed" class="mono muted-sm">未运行</span>
+                  <span id="probe-sims-stat" class="mono muted-sm"></span>
+                </div>
+                <div class="btn-row">
+                  <button id="btn-toggle-probe-details" class="btn-ghost-sm">展开逐人详情</button>
+                  <button id="btn-apply-joint-baseline" class="btn btn-sm" disabled>套用联合基线</button>
+                  <button id="btn-run-probe" class="btn btn-primary btn-sm">运行双层压配</button>
+                </div>
+              </div>
+
+              <div class="probe-kpi-row">
+                <div class="kpi-tile">
+                  <span class="kpi-label">先锋联合加费余量池</span>
+                  <span id="probe-vanguard-pool" class="kpi-val mono">--</span>
+                </div>
+                <div class="kpi-tile">
+                  <span class="kpi-label">部署顺序仇恨翻转</span>
+                  <span id="probe-aggro-status" class="kpi-val">待探底</span>
+                </div>
+                <div class="kpi-tile kpi-wide">
+                  <span class="kpi-label">硬锁高潜干员</span>
+                  <div id="probe-hard-locks" class="hard-lock-chips">
+                    <span class="muted-sm">运行压配探底查看高潜硬需求</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="probe-aggro-banner" class="warn-strip hidden"></div>
+
+              <div id="probe-details-wrap" class="probe-details-wrap hidden">
+                <div class="table-scroll probe-table-scroll">
+                  <table class="clean-table">
+                    <thead>
+                      <tr>
+                        <th>干员</th>
+                        <th>定位</th>
+                        <th>当前基线</th>
+                        <th>单人硬下界</th>
+                        <th>全队联合基线</th>
+                        <th>仇恨检测</th>
+                      </tr>
+                    </thead>
+                    <tbody id="probe-tbody">
+                      <tr><td colspan="6" class="empty-cell">点击「运行双层压配」扫描单人硬下界与双干员耦合安全基线。</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <section class="matcher-section">
+              <div class="matcher-toolbar">
+                <div class="matcher-head-left">
+                  <h2 class="sec-title">50 号全队真算筛号</h2>
+                  <span id="account-pool-count" class="count-pill mono">0 号</span>
+                  <span id="match-elapsed" class="mono muted-sm"></span>
+                </div>
+                <div class="btn-row">
+                  <button id="btn-import-accounts-dialog" class="btn btn-sm">导入森空岛 / MAA</button>
+                  <button id="btn-paste-accounts-toggle" class="btn btn-sm">粘贴练度</button>
+                  <button id="btn-gen-demo-accounts" class="btn btn-amber-outline btn-sm">生成 50 号测试池</button>
+                  <button id="btn-run-roster-match" class="btn btn-primary btn-sm">全组实算筛号</button>
+                </div>
+              </div>
+
+              <div id="paste-accounts-box" class="paste-drawer hidden">
+                <textarea id="paste-accounts-text" rows="3" class="field-ctrl mono" placeholder="粘贴森空岛或 MAA 导出的练度文本，支持单号或批量数组..."></textarea>
+                <div class="row-gap">
+                  <input id="paste-accounts-name" type="text" class="field-ctrl" style="max-width:220px" placeholder="来源备注（如 群友A-森空岛）" />
+                  <button id="btn-paste-accounts-submit" class="btn btn-primary btn-sm">导入账号池</button>
+                  <button id="btn-paste-accounts-cancel" class="btn-ghost-sm">取消</button>
+                </div>
+              </div>
+
+              <div class="tier-bar">
+                <button class="tier-pill active" data-tier="ALL">全部 <span class="mono" id="tier-cnt-ALL">0</span></button>
+                <button class="tier-pill tier-direct" data-tier="DIRECT_READY">✅ 直接可打 <span class="mono" id="tier-cnt-DIRECT_READY">0</span></button>
+                <button class="tier-pill tier-verify" data-tier="NEEDS_VERIFY_MASTERY_MOD">❔ 待核实 <span class="mono" id="tier-cnt-NEEDS_VERIFY_MASTERY_MOD">0</span></button>
+                <button class="tier-pill tier-train" data-tier="TRAINABLE">🔧 补练可打 <span class="mono" id="tier-cnt-TRAINABLE">0</span></button>
+                <button class="tier-pill tier-blocked" data-tier="HARD_POT_BLOCKED">❌ 硬潜卡死 <span class="mono" id="tier-cnt-HARD_POT_BLOCKED">0</span></button>
+              </div>
+
+              <div class="table-scroll matcher-table-scroll">
+                <table class="clean-table">
+                  <thead>
+                    <tr>
+                      <th>账号</th>
+                      <th>来源</th>
+                      <th>判定</th>
+                      <th>最优 +1 好友助战</th>
+                      <th>补练 / 核实 / 阻塞明细</th>
+                      <th>余费</th>
+                      <th class="col-act">实战操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="roster-match-tbody">
+                    <tr><td colspan="7" class="empty-cell">暂无账号 · 点右上导入</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ==================== WORKSPACE 3: 实战 (Ultra-Simple 1-Click MuMu 12 Connect) ==================== -->
+        <section id="tab-runtime" class="tab-pane" data-tab-pane="runtime">
+          <div class="runtime-layout">
+            <!-- Hero 1-Click MuMu 12 Connection Bar -->
+            <section class="surface-card mumu-hero-card">
+              <div class="mumu-hero-row">
+                <div class="mumu-hero-left">
+                  <div class="mumu-hero-title-row">
+                    <h2 class="sec-title">MuMu 12 一键实战</h2>
+                    <span id="rt-hud-pill" class="state-pill muted">未连接</span>
+                    <span id="rt-ws-pill" class="state-pill muted">费用尺离线</span>
+                    <span id="rt-sidecar-state" class="mono count-pill">--</span>
+                  </div>
+                  <div class="mumu-live-strip">
+                    <span class="mumu-metric"><b id="rt-live-clock" class="mono">00:00.00</b></span>
+                    <span class="mumu-metric"><b id="rt-live-frame" class="mono">0帧</b></span>
+                    <span class="mumu-metric amber"><b id="rt-live-dp" class="mono">-- 费</b></span>
+                    <select id="rt-mumu-select" class="field-ctrl mono mumu-inst-select" title="多开时切换 MuMu 12 实例">
+                      <option value="">自动探测 MuMu 12</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="mumu-hero-actions">
+                  <label class="switch-ctl" title="到点自动发送 MuMu 停帧指令">
+                    <input id="rt-arm-toggle" type="checkbox" checked />
+                    <span class="switch-track"><span class="switch-knob"></span></span>
+                    <span>自动停帧</span>
+                  </label>
+                  <label class="inline-num" title="提前停帧数">
+                    <span>提前</span>
+                    <input id="rt-lead-frames" type="number" min="0" max="15" value="1" class="field-ctrl mono w-56" />
+                    <span class="muted">帧</span>
+                  </label>
+                  <button id="btn-test-pause" class="btn btn-amber-outline btn-sm">测停帧</button>
+                  <button id="btn-rt-open-hud" class="btn-hud-cta">一键连接 MuMu 并开悬浮窗</button>
+                  <button id="btn-rt-close-hud" class="btn-ghost-sm">断开</button>
+                </div>
+              </div>
+
+              <!-- Advanced / Manual Options Hidden by Default -->
+              <details class="adv-details">
+                <summary class="adv-summary">高级设置（手动指定连接程序 / 单独控费用尺 / 离线演练）</summary>
+                <div class="adv-body">
+                  <div class="row-gap align-end">
+                    <label class="field flex-1">
+                      <span>连接程序路径</span>
+                      <input id="rt-adb-path" class="field-ctrl mono" type="text" placeholder="留空自动探测 MuMu 12" />
+                    </label>
+                    <button id="btn-detect-mumu" class="btn btn-sm">重扫</button>
+                    <button id="btn-start-ruler" class="btn btn-sm">仅启费用尺</button>
+                    <button id="btn-stop-ruler" class="btn-ghost-sm">停费用尺</button>
+                    <button id="btn-rt-push-hud" class="btn-ghost-sm">推轴</button>
+                    <label class="switch-ctl">
+                      <input id="rt-mock-toggle" type="checkbox" />
+                      <span class="switch-track"><span class="switch-knob"></span></span>
+                      <span>离线模拟</span>
+                    </label>
+                  </div>
+                </div>
+              </details>
+            </section>
+
+            <!-- Compact Windup Calibration + Secondary Export/Sandbox Row -->
+            <div class="runtime-bottom-grid">
+              <section class="surface-card">
+                <div class="card-head compact">
+                  <h2 class="sec-title">抬手校准</h2>
+                  <span id="rt-windup-count" class="mono muted-sm">0 条</span>
+                </div>
+                <div class="table-scroll windup-scroll">
+                  <table class="clean-table">
+                    <thead>
+                      <tr>
+                        <th>干员</th>
+                        <th>技能</th>
+                        <th>抬手</th>
+                        <th>攻速</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rt-windup-tbody">
+                      <tr><td colspan="4" class="empty-cell">暂无记录</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="surface-card secondary-tray">
+                <div class="card-head compact">
+                  <div class="seg-tabs" role="tablist">
+                    <button class="seg-tab active" data-rttray="export" role="tab">导出 / PC 端</button>
+                    <button class="seg-tab" data-rttray="sandbox" role="tab">AI 沙盒</button>
+                  </div>
+                  <div class="tray-right-badges">
+                    <span id="rt-tt-pill" class="state-pill muted">可用</span>
+                    <span id="sandbox-bytes" class="mono count-pill hidden">0 B</span>
+                    <span id="sandbox-tokens" class="mono count-pill hidden">~0 tok</span>
+                  </div>
+                </div>
+
+                <!-- Secondary Pane A: Compact Exports & PC Fallback -->
+                <div id="rttray-export" class="rttray-pane active">
+                  <div class="export-compact">
+                    <div class="naming-row">
+                      <label class="field">
+                        <span>合约</span>
+                        <input id="exp-cc-code" class="field-ctrl mono" type="text" value="#5" />
+                      </label>
+                      <label class="field">
+                        <span>目标分</span>
+                        <input id="exp-cc-score" class="field-ctrl mono" type="text" value="799" />
+                      </label>
+                      <label class="field">
+                        <span>打法</span>
+                        <select id="exp-cc-style" class="field-ctrl">
+                          <option value="C">永控</option>
+                          <option value="K">强杀</option>
+                        </select>
+                      </label>
+                      <label class="field flex-1">
+                        <span>代号</span>
+                        <input id="exp-cc-team" class="field-ctrl" type="text" value="酒神真言" />
+                      </label>
+                    </div>
+                    <div class="export-btns">
+                      <button id="btn-exp-timelinetool" class="btn btn-primary btn-sm">导出打轴器轴</button>
+                      <button id="btn-exp-arkpart" class="btn btn-sm">导出分段轴</button>
+                      <button id="btn-exp-csv" class="btn btn-sm">导出表格</button>
+                      <button id="btn-exp-akpack-rt" class="btn btn-amber-outline btn-sm">导出热更包</button>
+                      <button id="btn-launch-tt-normal" class="btn btn-sm">电脑端打轴器</button>
+                      <button id="btn-launch-tt-elevate" class="btn btn-amber-outline btn-sm">提权停帧模式</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Secondary Pane B: AI Strategist Headless Sandbox -->
+                <div id="rttray-sandbox" class="rttray-pane">
+                  <div class="sandbox-layout">
+                    <div class="sandbox-controls">
+                      <div class="sandbox-btns">
+                        <button class="btn btn-sm sandbox-call-btn" data-method="getBattlefieldSnapshot">1. 战场快照</button>
+                        <button class="btn btn-sm sandbox-call-btn" data-method="inspectWaveOrRoute">2. 波次路线</button>
+                        <button class="btn btn-sm sandbox-call-btn" data-method="queryCounterOperators">3. 全图鉴对策</button>
+                        <button class="btn btn-sm sandbox-call-btn" data-method="getOperatorPrimitives">4. 干员原语</button>
+                        <button class="btn btn-sm sandbox-call-btn" data-method="getCurrentPlaybookState">5. 当前轴</button>
+                        <button class="btn btn-sm sandbox-call-btn" data-method="simulatePlaybookPatch">6. 补丁推演</button>
+                        <button class="btn btn-sm sandbox-call-btn" data-method="evaluatePlaybookStability">7. 成轴率评分</button>
+                        <button class="btn btn-sm sandbox-call-btn" data-method="rankCandidateProposals">8. 排序草案</button>
+                        <button class="btn btn-sm sandbox-call-btn" data-method="submitVerifiedProposal">9. 校验提交</button>
+                      </div>
+                      <input id="sandbox-args-input" class="field-ctrl mono" type="text"
+                        placeholder='可选参数，如 {"compact":true}' />
+                    </div>
+                    <pre id="sandbox-output" class="sandbox-output mono">—</pre>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Whisper-Quiet 22px Status Strip (Zero Legal Text Wall — Attribution in Hover Pill) -->
+      <footer class="whisper-bar">
+        <div class="whisper-left">
+          <span id="db-badge" class="mono">离线库</span>
+          <span class="w-dot">·</span>
+          <span class="w-status"><span class="led" id="foot-ws-led"></span><span id="foot-ws-text" class="mono">费用尺 离线</span></span>
+          <span class="w-dot">·</span>
+          <span class="w-status"><span class="led" id="foot-adb-led"></span><span id="foot-adb-text" class="mono">MuMu 未连</span></span>
+        </div>
+        <div class="whisper-right">
+          <span id="foot-license" class="license-pill" title="PRTS Wiki (CC BY-NC-SA 4.0) · 仅限攻略组内部非商业使用">声明</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ==================== Universal 3-Channel Import Modal ==================== -->
+  <div id="import-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="import-modal-title">三通道极速导入</h2>
+        <button id="btn-close-import-modal" class="icon-btn sm" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="import-channels-top">
+          <div id="modal-dropzone" class="dropzone">
+            <div class="dropzone-title">拖拽文件到此处或窗口任意位置</div>
+            <div class="dropzone-sub">自动识别热更包 (.akpack)、底座库 (.db)、关卡地图、敌人表、词条表、森空岛/MAA 账号、打轴器时间轴与表格</div>
+          </div>
+          <div class="pick-channel">
+            <div class="dropzone-title">本地文件选择</div>
+            <div class="dropzone-sub">原生路径直读，支持含 <code>#5</code> 合约编号路径</div>
+            <button id="btn-modal-file-pick" class="btn btn-primary btn-sm">选择本地文件</button>
+          </div>
+        </div>
+
+        <div class="paste-channel">
+          <div class="row-gap space-between">
+            <span class="dropzone-title">剪贴板粘贴内容</span>
+            <input id="modal-paste-filename" type="text" class="field-ctrl mono" style="max-width:240px" placeholder="可选文件名（如 涤墨关卡.json）" />
+          </div>
+          <textarea id="modal-paste-text" rows="5" class="field-ctrl mono" placeholder="粘贴森空岛 / MAA 账号、关卡地图、敌人表、词条表或表格时间轴..."></textarea>
+          <div class="row-gap">
+            <button id="btn-modal-paste-import" class="btn btn-primary btn-sm">自动识别并导入</button>
+            <button id="btn-modal-paste-clear" class="btn-ghost-sm">清空</button>
+          </div>
+        </div>
+
+        <div id="modal-import-result" class="import-result hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Full-Window File Drag-and-Drop Overlay ==================== -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-overlay-box">
+      <div class="drop-overlay-title">释放文件以自动识别导入</div>
+      <div class="drop-overlay-sub">热更包 (.akpack) · 底座库 (.db) · 关卡地图 · 敌人表 · 词条表 · 森空岛/MAA 账号 · 时间轴</div>
+    </div>
+  </div>
+
+  <!-- Floating Hover Tooltip (Runes & Enemy Effective Stats) -->
+  <div id="floating-tooltip" class="floating-tooltip hidden" role="tooltip"></div>
+
+  <!-- Global Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="timeline_canvas.js"></script>
+  <script src="tactical_map.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

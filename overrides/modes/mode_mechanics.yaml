@@ -1,0 +1,48 @@
+# L5 mode mechanics (strictly de-sensitized: game-mode facts only, no creator names / series titles).
+schema_version: "1.0"
+author: maintainer
+watch_entity_hash: null
+entries:
+  - entity_type: mode
+    target_key: roguelike_jieyuan
+    overrides:
+      - override_id: l5_mode_roguelike_jieyuan_event_pool
+        override_mode: replace
+        sub_id: event_pool
+        mechanic_code: ROGUE_EVENT_POOL
+        mechanic_kind: mode_specific
+        tags: [集成战略, 界园, 事件池]
+        structured_params:
+          node_weighted_pool: true
+          event_mutual_exclusion: true
+          unlock_prerequisites: true
+        summary_zh: "界园集成战略事件池：节点类型按权重抽取，事件池存在互斥关系，部分事件/藏品需满足前置条件才会进入池中。"
+        raw_excerpt: "节点权重、事件互斥与前置解锁。"
+        reason: "模式机制基准：界园事件池规则。"
+      - override_id: l5_mode_roguelike_jieyuan_hidden_ending
+        override_mode: replace
+        sub_id: hidden_ending
+        mechanic_code: ROGUE_EVENT_POOL
+        mechanic_kind: mode_specific
+        tags: [集成战略, 界园, 隐藏结局]
+        structured_params:
+          hidden_ending_requires_prerequisites: true
+        summary_zh: "界园隐藏结局：需在单局内满足特定前置（关键事件/藏品）后才会开放对应结局路线。"
+        raw_excerpt: "隐藏结局前置条件。"
+        reason: "模式机制基准：界园隐藏结局触发前置。"
+  - entity_type: mode
+    target_key: garrison
+    overrides:
+      - override_id: l5_mode_garrison_rng
+        override_mode: replace
+        sub_id: spawn_rng
+        mechanic_code: GARRISON_RNG_SEED
+        mechanic_kind: mode_specific
+        tags: [卫戍协议, 随机种子, 刷新权重]
+        structured_params:
+          spawn_group_weighted: true
+          seeded_rng: true
+          hidden_rating: true
+        summary_zh: "卫戍协议出怪逻辑：怪组按权重刷新并受随机种子影响，存在影响后续刷新的隐藏评分。"
+        raw_excerpt: "怪组刷新权重、随机种子与隐藏分。"
+        reason: "模式机制基准：卫戍协议随机与刷新规则。"

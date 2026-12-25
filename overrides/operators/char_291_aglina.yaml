@@ -1,0 +1,21 @@
+# L5 manual override — 安洁莉娜 (char_291_aglina). Golden operator (ADD v1.1 §7.1).
+schema_version: "1.0"
+entity_type: operator
+target_key: char_291_aglina
+author: maintainer
+watch_entity_hash: null
+overrides:
+  - override_id: l5_char_291_aglina_weight
+    override_mode: merge
+    sub_id: general
+    mechanic_code: SHIFT_WEIGHT_FORCE
+    mechanic_kind: formal_mechanic
+    tags: [重量位移, 失重]
+    structured_params:
+      affects_weight_or_shift: true
+      reduces_target_weight: true
+      interacts_with_shift_force: true
+      weight_delta_source: L1_blackboard
+    summary_zh: "全局失重：相关技能/天赋降低目标重量，降低后的实时重量参与推拉位移力度结算（有效力度 = 力度等级 - 实时重量），使同力度推拉对其生效更强。"
+    raw_excerpt: "effective_force = clamp(force_level - effective_weight, ...)"
+    reason: "黄金测试集：安洁莉娜失重与推拉位移的交互。"

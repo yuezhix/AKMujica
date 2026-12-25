@@ -1,0 +1,136 @@
+# L4 Video Intelligence Whitelist Registry — Public Example Template (ADD v1.1 §3.2)
+# Copy this file to `sources/video_sources.yaml` (gitignored) and replace the synthetic
+# placeholder UIDs below with your own private numeric whitelist before running L4 sync.
+#
+# STRICT PRIVACY POLICY:
+# - NEVER commit real creator UIDs, names, nicknames, handles, or branded series titles.
+# - Backend records ONLY uid, group, priority, duties, and scope_zh.
+# - Frontend / public views MUST NOT expose source_uid.
+
+platform: bilibili
+schema_version: "1.1"
+sources:
+  # Group A: Operator hidden traits / edge interactions / abnormal judgments
+  - uid: "10000001"
+    group: edge_interaction
+    priority: P0
+    duties:
+      - operator_hidden_mechanic
+      - edge_bug_exploit
+      - core_logic_breakdown
+    scope_zh: "干员冷门交互、边缘判定与底层逻辑拆解（示例占位）"
+
+  - uid: "10000002"
+    group: edge_interaction
+    priority: P0
+    duties:
+      - operator_hidden_mechanic
+      - edge_bug_exploit
+    scope_zh: "干员隐藏特性与底层判定异常实测（示例占位）"
+
+  - uid: "10000003"
+    group: edge_interaction
+    priority: P1
+    duties:
+      - operator_hidden_mechanic
+      - status_resistance_boundary
+    scope_zh: "单干员隐藏机制与异常状态抗性边界实测（示例占位）"
+
+  - uid: "10000004"
+    group: edge_interaction
+    priority: P1
+    duties:
+      - boss_hidden_mechanic
+      - edge_interaction
+    scope_zh: "特殊模式隐藏 Boss 机制与复合交互盘点（示例占位）"
+
+  # Group B: Frame data / attack interval / projectile & skill verification
+  - uid: "10000005"
+    group: frame_formula
+    priority: P0
+    duties:
+      - frame_interval_test
+      - windup_measurement
+    scope_zh: "干员抬手帧、攻击间隔与攻速档位逐帧实测（示例占位）"
+
+  - uid: "10000006"
+    group: frame_formula
+    priority: P1
+    duties:
+      - projectile_timing
+      - skill_hit_frame
+    scope_zh: "弹道飞行帧与技能结算时序逐帧验证（示例占位）"
+
+  - uid: "10000007"
+    group: frame_formula
+    priority: P1
+    duties:
+      - damage_multiplier_audit
+      - formula_cross_check
+    scope_zh: "伤害乘区公式与特殊机制倍率交叉验证（示例占位）"
+
+  - uid: "10000008"
+    group: frame_formula
+    priority: P2
+    duties:
+      - element_buildup_test
+      - status_duration_audit
+    scope_zh: "元素损伤阈值、抗性与持续时间实测（示例占位）"
+
+  # Group C: High-difficulty Crisis Contract / Roguelike stage breakdown
+  - uid: "10000009"
+    group: mode_pool_rng
+    priority: P0
+    duties:
+      - crisis_contract_mechanics
+      - top_score_timeline_notes
+    scope_zh: "危机合约高分词条交互与关键波次节点分析（示例占位）"
+
+  - uid: "10000010"
+    group: mode_pool_rng
+    priority: P1
+    duties:
+      - crisis_contract_mechanics
+      - enemy_route_timing
+    scope_zh: "高难合约敌方路径与时间节点拆解（示例占位）"
+
+  - uid: "10000011"
+    group: mode_pool_rng
+    priority: P1
+    duties:
+      - is_stage_breakdown
+      - relic_interaction
+    scope_zh: "集成战略隐藏机制与藏品交互实测（示例占位）"
+
+  - uid: "10000012"
+    group: mode_pool_rng
+    priority: P2
+    duties:
+      - is_stage_breakdown
+      - event_stage_mechanics
+    scope_zh: "大型活动与高难关机制逐关拆解（示例占位）"
+
+  # Group D: Enemy mechanics & skill template studies
+  - uid: "10000013"
+    group: enemy_skill_template
+    priority: P1
+    duties:
+      - boss_counter_logic
+      - operator_mechanic_weakness
+    scope_zh: "Boss 与敌方机制反制逻辑实测（示例占位）"
+
+  - uid: "10000014"
+    group: enemy_skill_template
+    priority: P2
+    duties:
+      - charge_skill_template
+      - overload_skill_template
+    scope_zh: "蓄力、过载等特定技能模板机制设计分析（示例占位）"
+
+  - uid: "10000015"
+    group: enemy_skill_template
+    priority: P2
+    duties:
+      - enemy_phase_transition
+      - immunity_matrix_audit
+    scope_zh: "敌方转阶段锁血与免疫矩阵核对（示例占位）"

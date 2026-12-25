@@ -1,0 +1,33 @@
+# L5 manual override — 多萝西 (char_4048_doroth). Golden operator (ADD v1.1 §7.1).
+schema_version: "1.0"
+entity_type: operator
+target_key: char_4048_doroth
+author: maintainer
+watch_entity_hash: null
+overrides:
+  - override_id: l5_char_4048_doroth_trap_deploy
+    override_mode: replace
+    sub_id: general
+    mechanic_code: null
+    mechanic_kind: edge_interaction
+    tags: [陷阱, 部署判定]
+    structured_params:
+      trap_deploy_rule: true
+      deploy_tile_check: true
+      trap_limit_source: L1_blackboard
+    summary_zh: "陷阱部署判定：陷阱类装置仅可放置于允许的地块，同时存在数量上限与部署位置校验；具体可放置地块与数量上限以 L1 blackboard 为准。"
+    raw_excerpt: "陷阱部署地块与数量上限（以官表为准）。"
+    reason: "黄金测试集：多萝西陷阱部署判定。"
+  - override_id: l5_char_4048_doroth_chain_trigger
+    override_mode: replace
+    sub_id: general
+    mechanic_code: PERSISTENT_SKILL
+    mechanic_kind: edge_interaction
+    tags: [陷阱, 连锁引爆, 脱手]
+    structured_params:
+      chain_trigger: true
+      persistent: true
+      trigger_condition_source: L1_blackboard
+    summary_zh: "连锁引爆：陷阱被触发后可按条件连锁引爆其他陷阱，已放置陷阱的结算不依赖本体在场（脱手）；连锁范围与伤害以 L1 blackboard 为准。"
+    raw_excerpt: "陷阱连锁触发；已放置陷阱持续结算。"
+    reason: "黄金测试集：多萝西连锁引爆判定。"

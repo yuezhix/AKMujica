@@ -1,0 +1,47 @@
+# L5 manual override — 玛恩纳 (char_4064_mlynar). Golden operator (ADD v1.1 §7.1).
+# Numeric magnitudes are intentionally deferred to L1 blackboard (dimensional authority, §3.1).
+schema_version: "1.0"
+entity_type: operator
+target_key: char_4064_mlynar
+author: maintainer
+watch_entity_hash: null
+overrides:
+  - override_id: l5_char_4064_mlynar_charge
+    override_mode: merge
+    sub_id: trait
+    mechanic_code: OVERLOAD_CHARGE
+    mechanic_kind: formal_mechanic
+    tags: [蓄力, 解放者]
+    structured_params:
+      charge: true
+      attacks_while_skill_inactive: false
+      accumulation_resets_on_skill_end: true
+      magnitude_source: L1_blackboard
+    summary_zh: "解放者分支蓄力：技能未开启时不进行普通攻击，攻击力随时间逐步累积提升，技能结束时累积值重置；累积上限与时长以 L1 blackboard 为准。"
+    raw_excerpt: "技能未开启时不攻击，攻击力随时间累积提升，技能结束时重置。"
+    reason: "黄金测试集：玛恩纳蓄力机制的跨源裁决基准。"
+  - override_id: l5_char_4064_mlynar_taunt
+    override_mode: merge
+    sub_id: general
+    mechanic_code: TARGET_TAUNT
+    mechanic_kind: formal_mechanic
+    tags: [嘲讽权重, 索敌]
+    structured_params:
+      affects_taunt: true
+      tie_break: deploy_order_desc
+      taunt_level_source: L1_blackboard
+    summary_zh: "嘲讽权重：敌方索敌先比较嘲讽等级（高者优先），同等级再按部署顺序（后部署优先）裁决；玛恩纳相关嘲讽等级修正以 L1 blackboard 为准。"
+    raw_excerpt: "priority = (taunt_level DESC, deploy_order DESC)"
+    reason: "黄金测试集：玛恩纳嘲讽权重与通用索敌规则的交互。"
+  - override_id: l5_char_4064_mlynar_reflect
+    override_mode: replace
+    sub_id: general
+    mechanic_code: null
+    mechanic_kind: edge_interaction
+    tags: [反伤]
+    structured_params:
+      reflect_damage: true
+      reflect_scaling_source: L1_blackboard
+    summary_zh: "反伤：受到攻击时对攻击来源结算反击伤害，伤害类型与倍率以 L1 blackboard 为准，不与普通攻击共享蓄力累积。"
+    raw_excerpt: "受到攻击时对攻击来源造成伤害（倍率以官表为准）。"
+    reason: "黄金测试集：玛恩纳反伤结算的人工裁决。"

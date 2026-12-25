@@ -1,0 +1,34 @@
+# L5 manual override — 凯尔希 (char_003_kalts). Golden operator (ADD v1.1 §7.1).
+schema_version: "1.0"
+entity_type: operator
+target_key: char_003_kalts
+author: maintainer
+watch_entity_hash: null
+overrides:
+  - override_id: l5_char_003_kalts_mon3tr
+    override_mode: merge
+    sub_id: general
+    mechanic_code: SUMMON_INHERIT
+    mechanic_kind: formal_mechanic
+    tags: [召唤物继承, Mon3tr]
+    structured_params:
+      summon_related: true
+      summon_alias: Mon3tr
+      attributes_scale_with_owner_promotion: true
+      attribute_source: L1_summon_data
+    summary_zh: "Mon3tr 召唤物：独立召唤单位，属性随本体精英化与等级成长；是否继承本体增益及其攻击/阻挡参数以 L1 召唤物数据为准。"
+    raw_excerpt: "Mon3tr 属性以官表召唤物数据为准。"
+    reason: "黄金测试集：凯尔希 Mon3tr 召唤物属性基准。"
+  - override_id: l5_char_003_kalts_heal_priority
+    override_mode: replace
+    sub_id: general
+    mechanic_code: null
+    mechanic_kind: formal_mechanic
+    tags: [优先治疗, 治疗索敌]
+    structured_params:
+      healing_target_priority: true
+      considers_summon_as_heal_target: true
+      priority_rule_source: L1_blackboard
+    summary_zh: "优先治疗规则：治疗目标选择时 Mon3tr 与其他干员的优先级判定按通用治疗索敌（优先生命比例最低单位）及 L1 天赋/技能 blackboard 修正执行。"
+    raw_excerpt: "治疗目标优先级：通用规则 + 官表修正。"
+    reason: "黄金测试集：凯尔希治疗目标优先级的人工裁决。"

@@ -1,0 +1,119 @@
+# AKMujica Upstream Data Sources Configuration (ADD v1.1)
+# All rate limits and compliance rules are mandatory.
+
+project:
+  name: AKMujica
+  user_agent: "AKMujicaBot/0.1 (+https://local.akmujica.dev; non-commercial research)"
+
+l1_gamedata:
+  primary:
+    name: "ArknightsAssets/ArknightsGamedata"
+    repo_url: "https://github.com/ArknightsAssets/ArknightsGamedata.git"
+    raw_base_url: "https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata"
+    api_base_url: "https://api.github.com/repos/ArknightsAssets/ArknightsGamedata"
+    branch: "master"
+    servers:
+      CN:
+        excel_prefix: "cn/gamedata/excel"
+        levels_prefix: "cn/gamedata/levels"
+        version_file: "cn/gamedata/excel/data_version.txt"
+      EN:
+        excel_prefix: "en/gamedata/excel"
+        levels_prefix: "en/gamedata/levels"
+        version_file: "en/gamedata/excel/data_version.txt"
+      JP:
+        excel_prefix: "jp/gamedata/excel"
+        levels_prefix: "jp/gamedata/levels"
+        version_file: "jp/gamedata/excel/data_version.txt"
+      KR:
+        excel_prefix: "kr/gamedata/excel"
+        levels_prefix: "kr/gamedata/levels"
+        version_file: "kr/gamedata/excel/data_version.txt"
+    core_tables:
+      - "character_table.json"
+      - "skill_table.json"
+      - "char_patch_table.json"
+      - "uniequip_table.json"
+      - "battle_equip_table.json"
+      - "enemy_handbook_table.json"
+      - "range_table.json"
+      - "stage_table.json"
+      - "item_table.json"
+      - "building_data.json"
+      - "roguelike_topic_table.json"
+    # Optional tables: fetched when present upstream; a 404 or an offline cache without them
+    # never fails the sync (ingestor skips the corresponding entities gracefully).
+    optional_tables:
+      - "char_meta_table.json"
+      - "crisis_v2_table.json"
+    enemy_database_path: "enemydata/enemy_database.json"
+  backup_cn:
+    name: "Kengxxiao/ArknightsGameData"
+    repo_url: "https://github.com/Kengxxiao/ArknightsGameData.git"
+    raw_base_url: "https://raw.githubusercontent.com/Kengxxiao/ArknightsGameData"
+    branch: "master"
+    excel_prefix: "zh_CN/gamedata/excel"
+    levels_prefix: "zh_CN/gamedata/levels"
+  self_unpack_fallback:
+    torappu_repo: "https://github.com/MooncellWiki/torappu"
+    fbs_schema_repo: "https://github.com/MooncellWiki/OpenArknightsFBS"
+  resources:
+    name: "yuanyan3060/ArknightsGameResource"
+    repo_url: "https://github.com/yuanyan3060/ArknightsGameResource.git"
+
+l2_assets:
+  tools:
+    - "Ark-Unpacker"
+    - "UnityPy"
+  logic_fps: 30
+  aspd_clamp_min: 20
+  aspd_clamp_max: 600
+  legacy_aspd_clamp_min: 10
+  prefab_root: "battle/prefabs"
+
+l3_wiki:
+  prts:
+    name: "PRTS Wiki"
+    api_url: "https://prts.wiki/api.php"
+    page_url_template: "https://prts.wiki/w/{title}"
+    license: "CC BY-NC-SA 4.0"
+    rate_limit_rps: 1.0
+    max_concurrency: 1
+    retry_attempts: 4
+    backoff_base_sec: 1.5
+    target_namespaces: [0, 828]
+    glossary_pages:
+      - "机制与数据导航"
+      - "伤害计算"
+      - "攻击速度"
+      - "异常效果"
+      - "元素损伤"
+      - "索敌机制"
+      - "重量与位移"
+      - "技力机制"
+  terra:
+    name: "Arknights Terra Wiki"
+    api_url: "https://arknights.wiki.gg/api.php"
+    page_url_template: "https://arknights.wiki.gg/wiki/{title}"
+    license: "CC BY-SA 4.0"
+    rate_limit_rps: 1.0
+    max_concurrency: 1
+    retry_attempts: 4
+    backoff_base_sec: 1.5
+  penguin_stats:
+    name: "Penguin Statistics"
+    api_base_url: "https://penguin-stats.io/PenguinStats/api/v2"
+    rate_limit_rps: 1.0
+    endpoints:
+      matrix: "/result/matrix"
+      items: "/items"
+      stages: "/stages"
+
+l4_video_inbox:
+  compliance:
+    allow_bulk_crawl: false
+    allow_antibot_bypass: false
+    require_cid_validation: true
+    strip_creator_nickname: true
+    manual_review_required: true
+    default_verification_status: "draft"

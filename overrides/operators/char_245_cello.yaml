@@ -1,0 +1,21 @@
+# L5 manual override — 塑心 (char_245_cello). Golden operator (ADD v1.1 §7.1).
+schema_version: "1.0"
+entity_type: operator
+target_key: char_245_cello
+author: maintainer
+watch_entity_hash: null
+overrides:
+  - override_id: l5_char_245_cello_necrosis
+    override_mode: merge
+    sub_id: general
+    mechanic_code: ELEM_NECROSIS
+    mechanic_kind: formal_mechanic
+    tags: [凋亡损伤, 爆条]
+    structured_params:
+      element_type: necrosis
+      burst_threshold_normal: 1000
+      burst_threshold_elite: 1000
+      burst_threshold_boss: 2000
+    summary_zh: "凋亡损伤与爆条：凋亡损伤累积至阈值（普通/精英 1000，领袖 2000）后触发爆条，持续造成元素伤害并削弱目标攻击力；单次累积量以 L1 blackboard 为准。"
+    raw_excerpt: "threshold = 2000 if enemy_level == 'BOSS' else 1000"
+    reason: "黄金测试集：凋亡损伤爆条阈值 1000/2000。"

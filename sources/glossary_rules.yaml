@@ -1,0 +1,366 @@
+# Deterministic Mechanic Glossary & Rule Dictionary (ADD v1.1 §3.1, §4.2, §5.2)
+
+glossary:
+  - mechanic_code: CALC_DIRECT_MUL
+    name_zh: "直接乘算"
+    name_en: "Direct Multiplication"
+    category: damage_calc
+    state_machine_key: null
+    definition_zh: "与基础攻击力加成处于同一乘区外或直接对攻击力执行乘法修正（通常与加算攻击力区相乘，再与最终乘算区相乘）。"
+    formula_expr: "effective_atk = (base_atk * (1 + sum(atk_add)) + flat_atk) * prod(direct_mul)"
+    source_url: "https://prts.wiki/w/伤害计算"
+
+  - mechanic_code: CALC_FINAL_MUL
+    name_zh: "最终乘算（增伤/脆弱/倍率）"
+    name_en: "Final Damage Multiplier"
+    category: damage_calc
+    state_machine_key: null
+    definition_zh: "作用于面板结算后的伤害倍率乘区，包括技能伤害倍率、脆弱、增伤与减伤等独立乘区。"
+    formula_expr: "dmg = base_dmg * skill_scale * prod(final_mul)"
+    source_url: "https://prts.wiki/w/伤害计算"
+
+  - mechanic_code: CALC_ROUND_HALF_EVEN
+    name_zh: "四舍六入五成双（银行家舍入）"
+    name_en: "Banker's Rounding (Round Half to Even)"
+    category: damage_calc
+    state_machine_key: null
+    definition_zh: "C#/.NET 底层浮点转整型常用 Math.Round 默认规则：小数部分恰好为 0.5 时向最接近的偶数舍入，影响面板及伤害取整。"
+    formula_expr: "banker_round(x): half to nearest even integer"
+    source_url: "https://prts.wiki/w/伤害计算"
+
+  - mechanic_code: FRAME_30FPS_ASPD
+    name_zh: "30 FPS 逻辑帧攻速取整"
+    name_en: "30 FPS Logic Frame Attack Interval"
+    category: frame_speed
+    state_machine_key: null
+    definition_zh: "明日方舟战斗逻辑运行于 30 FPS，实际攻击间隔帧数由基础攻击间隔与截断后的攻速换算并取整决定。"
+    formula_expr: "frames = round_half_even(base_attack_time * 30 / (clamp(aspd, 20, 600) / 100))"
+    source_url: "https://prts.wiki/w/攻击速度"
+
+  - mechanic_code: SP_LOCKOUT
+    name_zh: "技力锁（回复锁定）"
+    name_en: "SP Lockout"
+    category: sp
+    state_machine_key: "SP_LOCKOUT"
+    definition_zh: "技能开启或特定持续期间禁止自然/受击/攻击回复技力，直至技能结束或特定窗口解除。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/技力机制"
+
+  - mechanic_code: SP_SUBTICK_1E5
+    name_zh: "技力槽 1e-5 秒结算精度"
+    name_en: "SP Sub-tick 1e-5s Resolution"
+    category: sp
+    state_machine_key: null
+    definition_zh: "部分技力恢复/扣除在帧步进累计时受浮点与 1e-5 级微差影响，导致理论满技力延后 1 帧。"
+    formula_expr: "sp_ready when accumulated_sp + 1e-5 >= sp_cost"
+    source_url: "https://prts.wiki/w/技力机制"
+
+  - mechanic_code: TARGET_TAUNT
+    name_zh: "嘲讽等级与索敌权重"
+    name_en: "Taunt Level & Targeting Priority"
+    category: targeting
+    state_machine_key: "TAUNT"
+    definition_zh: "敌我远程索敌优先比较嘲讽等级（高者优先），同嘲讽等级再按部署顺序（后部署优先）或路径剩余距离裁决。"
+    formula_expr: "priority = (taunt_level DESC, deploy_order DESC)"
+    source_url: "https://prts.wiki/w/索敌机制"
+
+  - mechanic_code: SHIFT_WEIGHT_FORCE
+    name_zh: "重量与位移力度"
+    name_en: "Weight & Shift Force"
+    category: targeting
+    state_machine_key: "WEIGHT"
+    definition_zh: "推拉位移实际生效力度由技能力度等级与目标实时重量（可被安洁莉娜等失重效果修正）之差决定。"
+    formula_expr: "effective_force = clamp(force_level - effective_weight, ...)"
+    source_url: "https://prts.wiki/w/重量与位移"
+
+  - mechanic_code: STATUS_STUN
+    name_zh: "晕眩"
+    name_en: "Stun"
+    category: status
+    state_machine_key: "STUN"
+    definition_zh: "无法移动、阻挡、攻击及使用技能。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/异常效果"
+
+  - mechanic_code: STATUS_SILENCE
+    name_zh: "沉默"
+    name_en: "Silence"
+    category: status
+    state_machine_key: "SILENCE"
+    definition_zh: "使可被沉默的特殊能力/天赋失效；不可沉默机制不受影响。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/异常效果"
+
+  - mechanic_code: STATUS_SLEEP
+    name_zh: "沉睡"
+    name_en: "Sleep"
+    category: status
+    state_machine_key: "SLEEP"
+    definition_zh: "无敌且无法行动，通常无法被常规攻击选中，除非技能注明可攻击沉睡目标。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/异常效果"
+
+  - mechanic_code: STATUS_FROZEN
+    name_zh: "冻结"
+    name_en: "Frozen"
+    category: status
+    state_machine_key: "FROZEN"
+    definition_zh: "寒冷叠加触发冻结：无法移动、攻击及使用技能，且法术抗性降低。"
+    formula_expr: "res_delta = -15 (standard)"
+    source_url: "https://prts.wiki/w/异常效果"
+
+  - mechanic_code: STATUS_LEVITATE
+    name_zh: "浮空"
+    name_en: "Levitate"
+    category: status
+    state_machine_key: "LEVITATE"
+    definition_zh: "目标变为低空悬停单位，无法阻挡、移动、攻击与使用技能；重量大于 3 时持续时间减半。"
+    formula_expr: "duration = base_duration * (0.5 if weight > 3 else 1.0)"
+    source_url: "https://prts.wiki/w/异常效果"
+
+  - mechanic_code: STATUS_CAMOUFLAGE
+    name_zh: "迷彩"
+    name_en: "Camouflage"
+    category: status
+    state_machine_key: "CAMOUFLAGE"
+    definition_zh: "不被阻挡时不成为敌方普通攻击目标，但仍会受到范围溅射伤害。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/异常效果"
+
+  - mechanic_code: STATUS_INVISIBLE
+    name_zh: "隐匿"
+    name_en: "Invisible"
+    category: status
+    state_machine_key: "INVISIBLE"
+    definition_zh: "不被阻挡或反隐时不成为攻击目标，且通常免疫非定向溅射。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/异常效果"
+
+  - mechanic_code: STATUS_TREMOR
+    name_zh: "战栗"
+    name_en: "Tremble"
+    category: status
+    state_machine_key: "TREMOR"
+    definition_zh: "被阻挡时无法进行普通攻击。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/异常效果"
+
+  - mechanic_code: STATUS_FEAR
+    name_zh: "恐惧"
+    name_en: "Fear"
+    category: status
+    state_machine_key: "FEAR"
+    definition_zh: "无法被阻挡且四散逃离伤害来源。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/异常效果"
+
+  - mechanic_code: ELEM_NECROSIS
+    name_zh: "凋亡损伤与爆条"
+    name_en: "Necrosis Damage & Burst"
+    category: status
+    state_machine_key: "NECROSIS"
+    definition_zh: "累积至阈值（普通/精英 1000，领袖 2000）后触发爆条，持续造成元素伤害并削弱敌方攻击力。"
+    formula_expr: "threshold = 2000 if enemy_level == 'BOSS' else 1000"
+    source_url: "https://prts.wiki/w/元素损伤"
+
+  - mechanic_code: ELEM_BURN
+    name_zh: "灼燃损伤与爆条"
+    name_en: "Burn Damage & Burst"
+    category: status
+    state_machine_key: "BURN"
+    definition_zh: "累积至阈值后瞬间造成高额元素伤害并降低目标法术抗性。"
+    formula_expr: "threshold = 2000 if enemy_level == 'BOSS' else 1000"
+    source_url: "https://prts.wiki/w/元素损伤"
+
+  - mechanic_code: SNAPSHOT_PANEL
+    name_zh: "锁面板（快照机制）"
+    name_en: "Panel Snapshot"
+    category: damage_calc
+    state_machine_key: null
+    definition_zh: "技能/弹道/召唤物在生成瞬间锁定当时的面板属性，后续增益变化不再动态影响已生成实体。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/伤害计算"
+
+  - mechanic_code: PERSISTENT_SKILL
+    name_zh: "脱手技能/持续生效"
+    name_en: "Persistent / Off-hand Skill"
+    category: summon
+    state_machine_key: null
+    definition_zh: "干员本体撤退、倒下或被控制后，已释放的弹道、陷阱或领域效果仍持续结算。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/机制与数据导航"
+
+  - mechanic_code: SUMMON_INHERIT
+    name_zh: "召唤物属性继承与联动"
+    name_en: "Summon Attribute Inheritance"
+    category: summon
+    state_machine_key: null
+    definition_zh: "召唤物独立属性或按比例继承本体面板/攻速/模组效果，以及是否受群体治疗或光环影响的判定规则。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/召唤物"
+
+  - mechanic_code: AMMO_MECHANIC
+    name_zh: "弹药类技能机制"
+    name_en: "Ammo Skill Mechanism"
+    category: sp
+    state_machine_key: "AMMO"
+    definition_zh: "技能持续时间改为按弹药数消耗，可随时手动关闭并按剩余弹药比例或固定规则结算，部分技能不受持续时间增益。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/弹药"
+
+  - mechanic_code: OVERLOAD_CHARGE
+    name_zh: "蓄力与过载机制"
+    name_en: "Charge & Overload"
+    category: sp
+    state_machine_key: "OVERLOAD"
+    definition_zh: "技能可在基础技力满后继续充能触发强化形态（蓄力），或开启后半段进入额外强化/代价阶段（过载）。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/机制与数据导航"
+
+  - mechanic_code: SHIELD_BARRIER_ORDER
+    name_zh: "护盾与屏障结算顺序"
+    name_en: "Shield & Barrier Resolution Order"
+    category: damage_calc
+    state_machine_key: "SHIELD"
+    definition_zh: "次数盾、数值屏障、无敌与锁血在伤害管线中的先后抵扣顺序及与元素/真实伤害的交互。"
+    formula_expr: null
+    source_url: "https://prts.wiki/w/护盾"
+
+  - mechanic_code: BLACKBOARD_HIDDEN
+    name_zh: "表内未引用 Blackboard 隐藏参数"
+    name_en: "Unreferenced Blackboard Parameter"
+    category: damage_calc
+    state_machine_key: null
+    definition_zh: "存在于官方静态表 blackboard 数组但未在前端描述文案占位符中引用的底层控制参数。"
+    formula_expr: "HiddenKeys = Keys(blackboard) - ReferencedKeys(description)"
+    source_url: null
+
+  - mechanic_code: ROGUE_EVENT_POOL
+    name_zh: "集成战略事件池与隐藏规则"
+    name_en: "Integrated Strategies Event Pool"
+    category: mode_algo
+    state_machine_key: null
+    definition_zh: "集成战略（肉鸽）节点权重、藏品解锁前置、事件池互斥与隐藏结局触发机制。"
+    formula_expr: null
+    source_url: null
+
+  - mechanic_code: GARRISON_RNG_SEED
+    name_zh: "卫戍协议随机种子与刷新权重"
+    name_en: "Garrison Protocol RNG & Refresh Weights"
+    category: mode_algo
+    state_machine_key: null
+    definition_zh: "卫戍协议出怪逻辑、怪组刷新权重、隐藏分及随机种子影响规则。"
+    formula_expr: null
+    source_url: null
+
+# Deterministic extraction rules shared by L3 Wikitext AST & L4 Video Inbox & Fusion
+extraction_rules:
+  # Mapping from text regex patterns -> tags + mechanic_code + structured_params hints
+  patterns:
+    - pattern: "直接乘算|乘法叠加"
+      tag: "直接乘算"
+      mechanic_code: CALC_DIRECT_MUL
+      params: { calc_type: "direct_mul" }
+    - pattern: "最终乘算|独立乘区"
+      tag: "最终乘算"
+      mechanic_code: CALC_FINAL_MUL
+      params: { calc_type: "final_mul" }
+    - pattern: "四舍六入五成双|银行家舍入"
+      tag: "银行家舍入"
+      mechanic_code: CALC_ROUND_HALF_EVEN
+      params: { rounding: "half_to_even" }
+    - pattern: "锁面板|快照"
+      tag: "锁面板"
+      mechanic_code: SNAPSHOT_PANEL
+      params: { snapshot: true }
+    - pattern: "随动|实时刷新面板"
+      tag: "面板随动"
+      mechanic_code: SNAPSHOT_PANEL
+      params: { snapshot: false }
+    - pattern: "脱手|撤退后仍|倒下后仍"
+      tag: "脱手"
+      mechanic_code: PERSISTENT_SKILL
+      params: { persistent: true }
+    - pattern: "不可沉默|无法被沉默|不受沉默影响"
+      tag: "不可沉默"
+      mechanic_code: STATUS_SILENCE
+      params: { silenceable: false }
+    - pattern: "可沉默|可以被沉默|会被沉默"
+      tag: "可沉默"
+      mechanic_code: STATUS_SILENCE
+      params: { silenceable: true }
+    - pattern: "技力锁|锁定技力|期间无法回复技力"
+      tag: "技力锁"
+      mechanic_code: SP_LOCKOUT
+      params: { sp_lockout: true }
+    - pattern: "嘲讽|容易成为.*攻击目标|不易成为.*攻击目标"
+      tag: "嘲讽权重"
+      mechanic_code: TARGET_TAUNT
+      params: { affects_taunt: true }
+    - pattern: "重量|失重|推拉|大力|中等力度"
+      tag: "重量位移"
+      mechanic_code: SHIFT_WEIGHT_FORCE
+      params: { affects_weight_or_shift: true }
+    - pattern: "弹药|主动关闭技能"
+      tag: "弹药机制"
+      mechanic_code: AMMO_MECHANIC
+      params: { uses_ammo: true }
+    - pattern: "蓄力|过载"
+      tag: "蓄力过载"
+      mechanic_code: OVERLOAD_CHARGE
+      params: { charge_or_overload: true }
+    - pattern: "凋亡损伤|凋亡爆发"
+      tag: "凋亡损伤"
+      mechanic_code: ELEM_NECROSIS
+      params: { element_type: "necrosis" }
+    - pattern: "灼燃损伤|灼燃爆发"
+      tag: "灼燃损伤"
+      mechanic_code: ELEM_BURN
+      params: { element_type: "burn" }
+    - pattern: "浮空"
+      tag: "浮空"
+      mechanic_code: STATUS_LEVITATE
+      params: { status: "LEVITATE" }
+    - pattern: "迷彩"
+      tag: "迷彩"
+      mechanic_code: STATUS_CAMOUFLAGE
+      params: { status: "CAMOUFLAGE" }
+    - pattern: "隐匿|反隐"
+      tag: "隐匿"
+      mechanic_code: STATUS_INVISIBLE
+      params: { status: "INVISIBLE" }
+    - pattern: "无敌帧|锁血|转阶段无敌"
+      tag: "无敌锁血"
+      mechanic_code: SHIELD_BARRIER_ORDER
+      params: { invulnerable_or_hp_lock: true }
+    - pattern: "继承.*属性|继承.*攻击|打字机|Mon3tr|召唤物"
+      tag: "召唤物继承"
+      mechanic_code: SUMMON_INHERIT
+      params: { summon_related: true }
+    - pattern: "前摇|后摇|抬手帧|攻击间隔.*帧|30帧|攻速档位"
+      tag: "帧数攻速"
+      mechanic_code: FRAME_30FPS_ASPD
+      params: { frame_timing: true }
+
+  # PRTS {{技能类型|...}} template tag normalization
+  skill_type_tags:
+    "不可沉默": { tag: "不可沉默", mechanic_code: STATUS_SILENCE, params: { silenceable: false } }
+    "可沉默": { tag: "可沉默", mechanic_code: STATUS_SILENCE, params: { silenceable: true } }
+    "需要目标": { tag: "需要目标", mechanic_code: TARGET_TAUNT, params: { requires_target: true } }
+    "可主动关闭": { tag: "可主动关闭", mechanic_code: AMMO_MECHANIC, params: { manual_stop: true } }
+    "一次性": { tag: "一次性", mechanic_code: SP_LOCKOUT, params: { one_shot: true } }
+    "蓄力": { tag: "蓄力", mechanic_code: OVERLOAD_CHARGE, params: { charge: true } }
+    "过载": { tag: "过载", mechanic_code: OVERLOAD_CHARGE, params: { overload: true } }
+    "弹药": { tag: "弹药", mechanic_code: AMMO_MECHANIC, params: { uses_ammo: true } }
+
+  # PRTS {{异常效果|...}} template normalization -> state machine key
+  status_template_map:
+    "晕眩": { mechanic_code: STATUS_STUN, state_machine_key: "STUN" }
+    "沉默": { mechanic_code: STATUS_SILENCE, state_machine_key: "SILENCE" }
+    "沉睡": { mechanic_code: STATUS_SLEEP, state_machine_key: "SLEEP" }
+    "冻结": { mechanic_code: STATUS_FROZEN, state_machine_key: "FROZEN" }
+    "浮空": { mechanic_code: STATUS_LEVITATE, state_machine_key: "LEVITATE" }
+    "迷彩": { mechanic_code: STATUS_CAMOUFLAGE, state_machine_key: "CAMOUFLAGE" }
+    "隐匿": { mechanic_code: STATUS_INVISIBLE, state_machine_key: "INVISIBLE" }
+    "战栗": { mechanic_code: STATUS_TREMOR, state_machine_key: "TREMOR" }
+    "恐惧": { mechanic_code: STATUS_FEAR, state_machine_key: "FEAR" }

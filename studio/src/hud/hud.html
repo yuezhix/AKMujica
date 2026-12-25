@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: mujica-asset:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mujica 战术悬浮窗</title>
+  <link rel="stylesheet" href="hud.css">
+</head>
+<body>
+  <div id="hud" class="hud mode-spotlight">
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name strip-only">战术</span><span class="brand-sub strip-only">悬浮窗</span>
+        <span id="title" class="title strip-only" title="当前课题轴">—</span>
+      </div>
+
+      <div class="pills">
+        <div class="pill ws-pill" id="pill-ws" title="费用尺连接 (ws://127.0.0.1:2606)">
+          <i class="led" id="led-ws"></i>
+          <span id="clock" class="v mono strong">--:--.--</span>
+          <span class="sep strip-only">/</span>
+          <span id="frame" class="v mono strong strip-only">—帧</span>
+        </div>
+        <div class="pill dp" title="实时费用">
+          <span id="dp" class="v mono strong">--</span><span class="k">费</span>
+        </div>
+        <div class="pill adb no-drag hover-zone strip-only" id="pill-adb" title="MuMu 12 连接">
+          <i class="led" id="led-adb"></i><span class="k">MuMu</span>
+          <select id="adb-select" aria-label="MuMu 实例"></select>
+          <button id="btn-adb-refresh" class="icon-btn small" type="button" title="自动重连 MuMu">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="controls no-drag hover-zone">
+        <div class="mode-switch" role="group" aria-label="悬浮窗模式切换">
+          <button id="btn-mode-spotlight" class="mode-btn active" type="button" title="下一动大卡 · 焦点提示模式 (Tab)">大卡</button>
+          <button id="btn-mode-strip" class="mode-btn" type="button" title="横轴微调 · 双轨时间轴模式 (Tab)">横轴</button>
+        </div>
+
+        <button id="btn-adb-dot" class="adb-dot-btn spotlight-only" type="button" title="MuMu 12 连接状态 · 点击探测实例">
+          <i class="led" id="led-adb-mini"></i>
+        </button>
+
+        <button id="btn-magnet" class="toggle on strip-only" type="button" title="磁铁跟随费用尺 (M)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h3v5a2 2 0 0 0 4 0v-5h3v5a5 5 0 0 1-10 0z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3 5h3M10 5h3" stroke="currentColor" stroke-width="1.5"/></svg>
+          <span>磁铁</span>
+        </button>
+
+        <label class="arm" title="自动停帧开关">
+          <input type="checkbox" id="chk-arm" checked>
+          <span class="arm-track"><span class="arm-knob"></span></span>
+          <span class="arm-label strip-only">自动停帧</span>
+        </label>
+
+        <div class="opacity" title="悬浮窗透明度">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
+          <input id="rng-opacity" type="range" min="35" max="100" value="92" aria-label="透明度">
+          <span id="opacity-val" class="mono strip-only">92</span>
+        </div>
+
+        <button id="btn-lock" class="icon-btn" type="button" title="鼠标穿透锁定 (悬停控制条可临时操作)">
+          <svg id="ico-unlock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 7V4.8a2.5 2.5 0 0 1 4.9-.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <svg id="ico-lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.2" fill="currentColor"/><path d="M5.5 7V4.8a2.5 2.5 0 0 1 5 0V7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <button id="btn-close" class="icon-btn close" type="button" title="关闭悬浮窗">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode 1 (DEFAULT): Focus Spotlight Card -->
+    <main id="spotlight-view" class="spotlight" aria-label="下一动大卡">
+      <section class="sp-hero" id="sp-hero">
+        <div class="sp-visual-stack">
+          <div id="sp-portrait-frame" class="sp-portrait-frame rarity-6">
+            <img id="sp-avatar" alt="">
+            <span id="sp-avatar-fb" class="sp-avatar-fb">—</span>
+            <span class="sp-rarity-bar" aria-hidden="true"></span>
+          </div>
+          <div id="sp-action-emblem" class="sp-action-emblem kind-skill">
+            <img id="sp-skill-img" class="sp-skill-img" alt="">
+            <span id="sp-action-vec" class="sp-action-vec" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="sp-meta">
+          <div class="sp-name-row">
+            <span id="sp-op-name" class="sp-op-name">待命</span>
+            <span id="sp-action-badge" class="sp-action-badge kind-skill">3技</span>
+          </div>
+          <div class="sp-sub-row">
+            <span id="sp-pause-pill" class="sp-pause-pill" hidden>⏸ 自动停帧</span>
+            <span id="sp-tile-chip" class="sp-tile-chip mono"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="sp-center">
+        <div class="sp-ring-wrap" id="sp-ring-wrap">
+          <svg class="sp-ring-svg" viewBox="0 0 72 72" aria-hidden="true">
+            <circle class="sp-ring-bg" cx="36" cy="36" r="29"></circle>
+            <circle id="sp-ring-fg" class="sp-ring-fg" cx="36" cy="36" r="29"></circle>
+          </svg>
+          <div class="sp-ring-text">
+            <div id="sp-cd-main" class="sp-cd-main mono">--</div>
+            <div id="sp-cd-sub" class="sp-cd-sub mono">--</div>
+          </div>
+          <div id="sp-frame-hint" class="sp-frame-hint mono">—帧</div>
+        </div>
+
+        <div class="sp-map-wrap" title="目标格与干员朝向缩略图">
+          <canvas id="minimap" width="116" height="78" aria-label="目标格缩略图"></canvas>
+          <span id="sp-map-coord" class="sp-map-coord mono"></span>
+        </div>
+      </section>
+
+      <aside class="sp-queue no-drag hover-zone" aria-label="后续动作队列">
+        <div class="sp-queue-hd">
+          <span>后续</span>
+          <span id="sp-queue-rem" class="mono"></span>
+        </div>
+        <div id="sp-queue-list" class="sp-queue-list"></div>
+      </aside>
+    </main>
+
+    <!-- Mode 2 (1-Click Switch): Compact Dual-Track Strip -->
+    <main class="ribbon" id="ribbon-wrap">
+      <canvas id="ribbon" aria-label="双轨时间轴"></canvas>
+    </main>
+
+    <footer class="strip no-drag hover-zone">
+      <div class="group rec">
+        <span id="rec-avatar-wrap" class="mini-av" title="当前录帧干员">
+          <img id="rec-avatar" alt="">
+          <span id="rec-avatar-fb" class="av-fb">—</span>
+        </span>
+        <span id="rec-skill-wrap" class="mini-sk" hidden title="当前录帧技能图标">
+          <img id="rec-skill" alt="">
+        </span>
+        <span id="rec-target" class="rec-target">—</span>
+        <button id="rec-trigger" class="step" type="button" title="① 标记起手">① 起手</button>
+        <button id="rec-effect" class="step" type="button" title="② 标记生效">② 生效</button>
+        <button id="rec-commit" class="step" type="button" title="③ 回写主台">③ 回写</button>
+        <span id="rec-status" class="mono status" title="双击重置抬手录制"></span>
+      </div>
+
+      <span class="strip-div" aria-hidden="true"></span>
+
+      <div class="group nudge">
+        <span id="sel-avatar-wrap" class="mini-av empty" title="已选中节点干员">
+          <img id="sel-avatar" alt="">
+          <span id="sel-avatar-fb" class="av-fb">·</span>
+        </span>
+        <span id="sel-label" class="sel">未选中节点</span>
+        <button id="nudge-minus" class="mono nudge-btn" type="button" title="前移 1 帧 (←)">−1帧</button>
+        <button id="nudge-plus" class="mono nudge-btn" type="button" title="后移 1 帧 (→)">+1帧</button>
+        <button id="btn-writeback" class="primary" type="button" title="回写微调到主窗口">回写<span id="edit-count" class="badge zero">0</span></button>
+      </div>
+
+      <div class="group tail">
+        <button id="btn-test-pause" type="button" title="立即向 MuMu 发送一次停帧指令">⏸ 测试停帧</button>
+      </div>
+    </footer>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="hud.js"></script>
+</body>
+</html>

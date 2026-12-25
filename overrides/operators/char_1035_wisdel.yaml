@@ -1,0 +1,46 @@
+# L5 manual override — 维什戴尔 (char_1035_wisdel). Golden operator (ADD v1.1 §7.1).
+schema_version: "1.0"
+entity_type: operator
+target_key: char_1035_wisdel
+author: maintainer
+watch_entity_hash: null
+overrides:
+  - override_id: l5_char_1035_wisdel_summon
+    override_mode: merge
+    sub_id: general
+    mechanic_code: SUMMON_INHERIT
+    mechanic_kind: formal_mechanic
+    tags: [召唤物, 召唤物继承]
+    structured_params:
+      summon_related: true
+      inherits_owner_attributes_source: L1_blackboard
+      affected_by_group_buffs_rule: summon_generic
+    summary_zh: "召唤物：召唤单位属性与攻击参数的继承规则以 L1 召唤物数据及 blackboard 为准；是否受群体增益与治疗影响按召唤物通用规则判定。"
+    raw_excerpt: "召唤物属性继承与联动规则（以官表召唤物数据为准）。"
+    reason: "黄金测试集：维什戴尔召唤物属性继承基准。"
+  - override_id: l5_char_1035_wisdel_camouflage
+    override_mode: merge
+    sub_id: general
+    mechanic_code: STATUS_CAMOUFLAGE
+    mechanic_kind: edge_interaction
+    tags: [迷彩, 隐匿]
+    structured_params:
+      camouflage_hit_by_splash: true
+      invisible_hit_by_splash: false
+      invisible_requires_reveal_or_block: true
+    summary_zh: "迷彩与隐匿交互：迷彩单位不被阻挡时不成为普通攻击目标但仍会受到范围溅射；隐匿单位需反隐或被阻挡才能被选中，且通常免疫非定向溅射。"
+    raw_excerpt: "迷彩：仍受范围溅射；隐匿：需反隐或阻挡，通常免疫非定向溅射。"
+    reason: "黄金测试集：维什戴尔范围伤害对迷彩/隐匿目标的命中判定。"
+  - override_id: l5_char_1035_wisdel_ammo
+    override_mode: merge
+    sub_id: general
+    mechanic_code: AMMO_MECHANIC
+    mechanic_kind: formal_mechanic
+    tags: [弹药机制, 可主动关闭]
+    structured_params:
+      uses_ammo: true
+      manual_stop: true
+      ammo_count_source: L1_blackboard
+    summary_zh: "弹药类技能：技能持续按弹药数消耗而非持续时间，可主动关闭；弹药数与剩余弹药结算以 L1 blackboard 为准。"
+    raw_excerpt: "技能按弹药数消耗，可主动关闭。"
+    reason: "黄金测试集：维什戴尔弹药机制基准。"

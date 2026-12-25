@@ -1,0 +1,76 @@
+{
+  "name": "mujica-cc-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Mujica 危机合约一体化战术工作台 — 离线去敏全量数据库、30 FPS 前向推轴、双层压配探底、50号真实全队仿真筛号与 MuMu 12 原生悬浮窗",
+  "main": "src/main.cjs",
+  "author": "Mujica Strategy Team",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/sim/*.test.js tests/roster/*.test.js tests/runtime/*.test.js tests/integration/*.test.js",
+    "test:electron-node": "node scripts/run-electron-tests.cjs",
+    "pack": "electron-builder --win --dir -c.electronDist=node_modules/electron/dist"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "org.mujica.cc.studio",
+    "productName": "MujicaCCStudio",
+    "copyright": "Mujica Strategy Team (Non-Commercial Use Only)",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.ico",
+      "build/icon.png",
+      "THIRD_PARTY_LICENSES.md",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/akmujica_client.db",
+        "to": "akmujica_client.db"
+      },
+      {
+        "from": "resources/sidecars",
+        "to": "sidecars"
+      },
+      {
+        "from": "resources/avatars",
+        "to": "avatars"
+      },
+      {
+        "from": "resources/skills",
+        "to": "skills"
+      },
+      {
+        "from": "resources/enemies",
+        "to": "enemies"
+      },
+      {
+        "from": "THIRD_PARTY_LICENSES.md",
+        "to": "THIRD_PARTY_LICENSES.md"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": false
+    }
+  }
+}

@@ -1,0 +1,36 @@
+# Python / virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Local databases & cached upstream downloads
+data/
+sources/video_sources.yaml
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Mujica CC Studio desktop build & vendored binaries
+!studio/build/
+!studio/build/*
+studio/node_modules/
+studio/release/
+studio/resources/sidecars/
+studio/resources/avatars/
+studio/resources/skills/
+studio/resources/enemies/
+studio/userdata/
+

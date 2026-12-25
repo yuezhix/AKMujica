@@ -1,0 +1,22 @@
+# L5 manual override — 鸿雪 (char_4055_bgsnow). Golden operator (ADD v1.1 §7.1).
+schema_version: "1.0"
+entity_type: operator
+target_key: char_4055_bgsnow
+author: maintainer
+watch_entity_hash: null
+overrides:
+  - override_id: l5_char_4055_bgsnow_typewriter
+    override_mode: merge
+    sub_id: general
+    mechanic_code: SUMMON_INHERIT
+    mechanic_kind: formal_mechanic
+    tags: [召唤物继承, 打字机, 帧数攻速]
+    structured_params:
+      summon_related: true
+      summon_alias: 打字机
+      inherits_owner_attributes: true
+      independent_attack_speed: true
+      frame_rounding: FRAME_30FPS_ASPD
+    summary_zh: "打字机召唤物：召唤单位按比例继承本体属性，但攻击间隔/攻速独立计算，实际出手间隔受 30 FPS 逻辑帧取整影响；继承比例以 L1 blackboard 为准。"
+    raw_excerpt: "打字机继承本体属性；攻速独立并按 30 FPS 取整。"
+    reason: "黄金测试集：鸿雪打字机属性继承与独立攻速。"
